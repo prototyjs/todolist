@@ -22,7 +22,7 @@
 <template component="field">
     <div class="title" :text="item.title" :hidden="(isCurrent(item.id) && isRenaming)"></div>
     <div class="wrapper-field outline" :hidden="!(isCurrent(item.id) && isRenaming)">
-        <input type="text" :onblur="renameCategory(item, event)" maxlength="20" class="active" :el="input.target = isCurrent(item.id) && isRenaming && el">
+        <input type="text" :onblur="renameCategory(item)" maxlength="20" class="active">
         <div class="cancel-rename"  :onpointerdown.prevent.stop="input.target.value = ''"><sprite-icon name="destroy"></sprite-icon></div>
     </div>
 </template>
@@ -35,7 +35,7 @@
 </div>
 <div class="content" :class="{ moving: isMoving, renaming: isRenaming, selecting: isSelecting }">
     <ul :each="folders" class="folders" scope="folder">
-        <li class="folder-item" :hidden="!folder.id && folders.length > limit">
+        <li class="folder-item" :hidden="folder.role && folders.length > limit">
 
             <div class="folder" :onclick="handleMenu(event, 'folder', folder)" :class="{ outline: isCurrent(folder.id) }">
                 <div class="content">
@@ -54,7 +54,7 @@
                 <li class="category-item"
                     :onclick="handleMenu(event, 'category', category, folder)"
                     :class="{ outline: isCurrent(category.id), self: isMoving && target && (category.id == target?.id) }"
-                    :hidden="!category.id && folder?.categories.length > limit">
+                    :hidden="category.role && folder?.categories.length > limit">
 
                     <div class="content">
                         <sprite-icon :name="getUI(category, 'icon')"></sprite-icon>

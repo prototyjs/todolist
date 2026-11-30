@@ -123,9 +123,11 @@ section[name="categories"] {
     .wrapper-field {
         display: flex;
         align-items: center;
+        color: var(--color-text-second);
         input {
             padding: var(--spacing-xs) var(--spacing-m);
             width: 185px;
+            color: var(--color-text);
         }
         .cancel-rename {
             height: 27px;

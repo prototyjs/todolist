@@ -19,7 +19,9 @@ export async function createCategories(element) {
 		params: {
 			limit: api.categories.limit,
 			input: { target: null },
-			selectCategory: null
+			target: null,
+			selectCategory: null,
+			folder: null
 		},
 		methods: {
 			getUI(item, prop) {
@@ -31,12 +33,12 @@ export async function createCategories(element) {
 
 				if (type === 'folder') {
 					if (id === 'inbox') state = 'INBOX'
-					else if (!id) state = 'NEW'
+					else if (item.role) state = 'NEW'
 					else if (this.state.current === item && this.state.isRenaming) state = 'RENAMING'
 				}
 				else if (type === 'category') {
 					if (id === 'general') state = 'GENERAL'
-					else if (!id) state = 'NEW'
+					else if (item.role) state = 'NEW'
 					else if (this.state.current === item && this.state.isRenaming) state = 'RENAMING'
 				}
 
@@ -58,10 +60,11 @@ export async function createCategories(element) {
 			async rename() {
 				this.state.isRenaming = true
 				await nextTick()
-				const input = this.params.input.target
-				input.value = this.state.current.title
+				const input = this.params.target.querySelector('input')
+				input.value = this.state.current.role ? '' : this.state.current.title
 				input.focus()
 				input.select()
+				this.params.input.target = input
 			},
 			remove() {
 				const current = this.state.current
@@ -99,11 +102,16 @@ export async function createCategories(element) {
 				this.state.isMoving = true
 				this.state.current = null
 			},
-			renameCategory(item, event) {
-				const name = event.target.value.trim()
+			renameCategory(item) {
+				if (!this.state.isRenaming) return
+				const name = this.params.input.target.value.trim()
 				if (name.length) {
-					const res = api.categories[item.categories ? 'renameFolder' : 'renameCategory'](item.id, name)
-					res && (item.title = res.title)
+					if (item.role) {
+						this.methods[item.role](name)
+					} else {
+						const res = api.categories[item.categories ? 'renameFolder' : 'renameCategory'](item.id, name)
+						res && (item.title = res.title)
+					}
 				}
 				this.state.current = null
 				nextTick().then(() => this.state.isRenaming = false)
@@ -144,24 +152,24 @@ export async function createCategories(element) {
 				this.state.target = null
 				this.state.current = null
 			},
-			addCategory(name, folder) {
-				console.log(name, folder)
+			addCategory(name) {
+				const folder = this.params.folder
 				const category = api.categories.addCategory(name, folder.id)
 				folder.categories.splice(folder.categories.length - 1, 0, category)
+				this.params.folder = null
 			},
 			addFolder(name) {
-				console.log(name)
 				const folder = api.categories.addFolder(name)
-				folder.categories.push({ icon: 'plus', title: 'Add new category', role: 'addCategory' })
+				folder.categories.push({ icon: 'plus', title: 'Add new category', role: 'addCategory', id: api.categories.generateId() })
 				this.state.folders.splice(this.state.folders.length - 1, 0, folder)
 			},
 			handleMenu(event, type, item, folder) {
-				if (this.state.isRenaming) {
+				if (this.state.current && this.state.current.id !== item.id) {
+					this.state.current = null
 					return
 				}
-				if (item.role) {
-					this.state.current = null
-					eventBus.emit('dialog:open', { type: item.role, action: (name) => this.methods[item.role](name, folder), element: dialogField })
+
+				if (this.state.isRenaming) {
 					return
 				}
 				if (this.state.current?.id === item.id) {
@@ -172,10 +180,18 @@ export async function createCategories(element) {
 					return
 				}
 				this.state.current = item
+				this.params.target = event.currentTarget
+				if (item.role) {
+					this.params.folder = folder
+					this.methods.rename()
+				}
 			},
 			close() {
-				eventBus.emit('navigation:' + (this.state.isSelecting ? 'task' : 'main'))
-				this.state.current = this.state.target
+				if (this.state.target) {
+					this.state.current = this.state.target
+				} else {
+					eventBus.emit('navigation:' + (this.state.isSelecting ? 'task' : 'main'))
+				}
 				this.state.isMoving = false
 				this.state.isDeleting = false
 				this.state.isSelecting = false
@@ -186,9 +202,9 @@ export async function createCategories(element) {
 			eventBus.on('navigation:category', (fn) => {
 				const data = api.categories.getAll()
 				for (const folder of data) {
-					folder.categories.push({ title: 'Add new category', role: 'addCategory' })
+					folder.categories.push({ title: 'Add new category', role: 'addCategory', id: api.categories.generateId() })
 				}
-				data.push({ title: 'Add new folder', role: 'addFolder' })
+				data.push({ title: 'Add new folder', role: 'addFolder', id: api.categories.generateId() })
 				this.state.folders = data
 				if (!fn) return
 				this.state.isSelecting = true

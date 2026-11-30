@@ -11,9 +11,7 @@ export default class Service {
 	}
 	rebuildCategories() {
 		this.categories.clear()
-		this.data.forEach(folder =>
-			folder.categories.forEach(category => this.categories.set(category.id, category))
-		)
+		this.data.forEach(folder => folder.categories.forEach(category => this.categories.set(category.id, category)))
 	}
 	load() {
 		const sample = [{ id: 'inbox', title: 'Inbox', categories: [{ id: 'general', title: 'General', count: 0 }] }]
@@ -101,7 +99,7 @@ export default class Service {
 		const newCategory = {
 			id: this.generateId(),
 			title: name,
-			count: !folder.categories.length ? 0 : 5 // for testing
+			count: !folder.categories.length ? 0 : 5, // for testing
 		}
 
 		folder.categories.push(newCategory)
@@ -158,6 +156,13 @@ export default class Service {
 		category.count = Math.max(0, category.count - value)
 		this.save()
 		return category
+	}
+	getCompleted(categoryId) {
+		const category = this.categories.get(categoryId)
+		if (!category) {
+			throw new Error(`Category not found`)
+		}
+		return 5
 	}
 	getAll() {
 		return JSON.parse(JSON.stringify(this.data))
