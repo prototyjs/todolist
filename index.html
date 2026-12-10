@@ -18,12 +18,12 @@
     <div class="screens" el="screens">
         <section name="settings" hidden>
             <div class="screen-top-bar">
-                <button class="outline" :onclick="eventBus.emit('navigation:main')">Close</button>
+                <button class="outline" cy="close" :onclick="eventBus.emit('navigation:main')">Close</button>
                 <h4><sprite-icon name="control"></sprite-icon>Settings</h4>
             </div>
             <div class="content">
                 <ul class="group">
-                    <li :onclick="eventBus.emit('navigation:category')"><sprite-icon name="catalog"></sprite-icon>Categories<span>5</span></li>
+                    <li :onclick="eventBus.emit('navigation:category')" cy="categories"><sprite-icon name="catalog"></sprite-icon>Categories<span>5</span></li>
                 </ul>
                 <ul class="group">
                     <li><sprite-icon name="sound"></sprite-icon>Notifications<input type="checkbox" /></li>
@@ -167,17 +167,17 @@
         <sprite-icon name="warn2"></sprite-icon>
         <h4 :text="dialog.text"></h4>
         <div class="buttons">
-            <button class="secondary" :onclick="dialog.action2()" :text="dialog.actionName2" :hidden="!dialog.actionName2"></button>
-            <button class="outline" :onclick="dialog.action()" :text="dialog.actionName"></button>
-            <button class="active" :onclick="dialog.cancel()">Cancel</button>
+            <button class="secondary" :onclick="dialog.action2()" :text="dialog.actionName2" :hidden="!dialog.actionName2" cy="dialog-action2"></button>
+            <button class="outline" :onclick="dialog.action()" :text="dialog.actionName" cy="dialog-action"></button>
+            <button class="active" :onclick="dialog.cancel()" cy="dialog-cancel">Cancel</button>
         </div>
     </dialog>
     <dialog id="dialogField">
         <h4 :text="dialog.text"></h4>
         <input type="text" class="outline" :bind.value.input.trim="dialog.input" maxlength="20" autofocus>
         <div class="buttons">
-            <button class="outline" :onclick="dialog.cancel()">Cancel</button>
-            <button class="active" :onclick="dialog.action()" :text="dialog.actionName" :disabled="!dialog.input"></button>
+            <button class="outline" :onclick="dialog.cancel()" cy="dialog-cancel">Cancel</button>
+            <button class="active" :onclick="dialog.action()" :text="dialog.actionName" :disabled="!dialog.input" cy="dialog-create"></button>
         </div>
     </dialog>
     <div class="preview" :hidden="loaded">

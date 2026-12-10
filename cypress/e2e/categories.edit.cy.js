@@ -8,15 +8,17 @@ describe('Тестирование раздела Категории 4. Реда
     cy.wait(300);
     
     cy.get('[cy="addFolder"]').click();
-    cy.get('dialog#dialogField input[type="text"]').type('ForEditing');
-    cy.get('dialog#dialogField [cy="dialog-create"]').click();
+    cy.get('[cy="addFolder"] input[type="text"]').type('ForEditing').blur();
     cy.get('.folder .title').contains('ForEditing').should('be.visible');
   });
 
   const openRenameMode = () => {
-    cy.contains('.folder-item', 'ForEditing').contains('ForEditing').click();
-    cy.contains('.folder-item', 'ForEditing').find('.actions').contains('button', 'Rename').should('be.visible').click();
-  };
+    cy.contains('.folder-item', 'ForEditing').within(() => {
+        cy.get('.folder').click();
+        cy.get('.folder [cy="menu-rename"]').should('be.visible').click();
+        cy.get('.folder [cy="rename-input"]').should('be.visible');
+    });
+     };
 
   it('4.1 Вход в режим Rename', () => {
     openRenameMode();
@@ -25,14 +27,14 @@ describe('Тестирование раздела Категории 4. Реда
 
   it('4.2 Очистка поля крестиком', () => {
     openRenameMode();
-    cy.contains('.folder-item', 'ForEditing').find('.cancel-rename').first().click();
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().should('be.visible').and('have.value', '');
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-cancel"]').first().click();
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]').first().should('be.visible').and('have.value', '');
   });
 
   it('4.3 Ограничение длины', () => {
     openRenameMode();
     //  21 символ
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().type('Достопримечательность');
+    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().clear().type('Достопримечательность');
     // обрезалось до 20
     cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().should('have.value', 'Достопримечательност');
   });
