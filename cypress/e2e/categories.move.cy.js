@@ -6,25 +6,25 @@ describe('Тестирование раздела Категории 5. Пере
     cy.wait(300);
     cy.get('section[name="settings"] [cy="categories"]').click();
     cy.wait(300);
-    
+
+    // Создаём папку ForMove через новый инлайн-ввод
     cy.get('[cy="addFolder"]').click();
-    cy.get('dialog#dialogField input[type="text"]').type('ForMove');
-    cy.get('dialog#dialogField [cy="dialog-create"]').click();
-    
-    // Пустая кат
-    cy.contains('.folder-item', 'ForMove').find('li[cy="addCategory"]').should('be.visible').click();
-    cy.get('dialog#dialogField input[type="text"]').type('FirstEmpty');
-    cy.get('dialog#dialogField [cy="dialog-create"]').click();
-    
-    // Источник
-    cy.contains('.folder-item', 'ForMove').find('li[cy="addCategory"]').should('be.visible').click();
-    cy.get('dialog#dialogField input[type="text"]').type('SourceCat');
-    cy.get('dialog#dialogField [cy="dialog-create"]').click();
-    
-    // Цель
-    cy.contains('.folder-item', 'ForMove').find('li[cy="addCategory"]').should('be.visible').click();
-    cy.get('dialog#dialogField input[type="text"]').type('TargetCat');
-    cy.get('dialog#dialogField [cy="dialog-create"]').click();
+    cy.get('[cy="addFolder"] input[type="text"]').type('ForMove').blur();
+
+    // Создаём три категории внутри ForMove
+    cy.contains('.folder-item', 'ForMove').within(() => {
+      // Пустая кат
+      cy.get('[cy="addCategory"]').should('be.visible').click();
+      cy.get('[cy="addCategory"] input[type="text"]').type('FirstEmpty').blur();
+
+      // Источник
+      cy.get('[cy="addCategory"]').should('be.visible').click();
+      cy.get('[cy="addCategory"] input[type="text"]').type('SourceCat').blur();
+
+      // Цель
+      cy.get('[cy="addCategory"]').should('be.visible').click();
+      cy.get('[cy="addCategory"] input[type="text"]').type('TargetCat').blur();
+    });
   });
   const startMoveMode = () => {
     cy.contains('.category-item', 'SourceCat').click();
@@ -48,9 +48,10 @@ describe('Тестирование раздела Категории 5. Пере
     startMoveMode();
     cy.contains('.category-item', 'TargetCat').click(); // первая
     cy.contains('.category-item', 'TargetCat').find('.added').should('contain.text', '+5');
-    cy.contains('.category-item', 'FirstEmpty').click();     // сменили
-    cy.contains('.category-item', 'TargetCat').should('not.have.class', 'outline');   // с TargetCat снялось выделение
+    cy.contains('.category-item', 'FirstEmpty').click(); // первый клик снял выбор с TargetCat
+    cy.contains('.category-item', 'TargetCat').should('not.have.class', 'outline');
     cy.contains('.category-item', 'TargetCat').find('.added').should('not.be.visible');
+    cy.contains('.category-item', 'FirstEmpty').click(); // второй клик выбрал FirstEmpty
     cy.contains('.category-item', 'FirstEmpty').should('have.class', 'outline');
     cy.contains('.category-item', 'FirstEmpty').find('.added').should('contain.text', '+5');
   });
@@ -83,6 +84,15 @@ describe('Тестирование раздела Категории 5. Пере
     cy.contains('.category-item', 'TargetCat').should('not.have.class', 'outline');
     cy.contains('.category-item', 'TargetCat').find('.added').should('not.be.visible');
   });
+
+  it('5.11.1 Отмена переноса задач сразу после входа (без выбора целевой категории)', () => {
+    startMoveMode();
+    cy.get('section[name="categories"] .screen-top-bar').contains('button', 'Cancel').should('be.visible').click();
+    cy.get('section[name="categories"] .screen-top-bar').contains('button', 'Close').should('be.visible');
+    cy.get('section[name="categories"] .screen-top-bar').contains('button', 'Move to').should('not.be.visible');
+    cy.contains('.category-item', 'SourceCat').should('not.have.class', 'self');
+  });
+  
 
   it('5.12 Перенос с удалением исходной категории (Delete and Move)', () => {
     cy.contains('.category-item', 'SourceCat').find('.wrapper-count').should('contain.text', '5');

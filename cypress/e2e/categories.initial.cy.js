@@ -44,17 +44,21 @@ describe('Тестирование раздела Категории 1. Сист
 it('1.5 Защита категории General', () => {
     // Проверка иконки для General
     cy.contains('.category-item', 'General').find('sprite-icon').should('have.attr', 'name', 'general');
-    // вызов меню
-    cy.contains('.category-item', 'General').find('.content').click({ force: true });
-    cy.contains('.category-item', 'General').find('.actions').contains('button', 'Move Tasks');
-    // Видно только "Move Tasks"
-    cy.contains('.category-item', 'General').find('.actions').contains('button', 'Move Tasks').should('be.visible').and('be.disabled');
-    cy.contains('.category-item', 'General').find('.actions').contains('button', 'Rename').should('not.be.visible');
-    cy.contains('.category-item', 'General').find('.actions').contains('button', 'Remove').should('not.be.visible');
-});
+    // Вызов меню
+    cy.contains('.category-item', 'General').click();
+    // Видна только заблокированная "Move Tasks", остальные скрыты
+    cy.contains('.category-item', 'General').find('[cy="menu-move"]').should('be.visible').and('be.disabled');
+    cy.contains('.category-item', 'General').find('[cy="menu-rename"]').should('not.be.visible');
+    cy.contains('.category-item', 'General').find('[cy="menu-remove"]').should('not.be.visible');
+  });
+
+it('1.6 Поля ввода скрыты по умолчанию', () => {
+  cy.get('[cy="rename-input"]').should('not.be.visible');
+  });
 
 it('1.0.2 Закрытие экрана Categories', () => {
     cy.get('section[name="categories"] [cy="close"]').click();
-    cy.wait(500); 
-});
-});
+    cy.get('section[name="categories"]').should('not.be.visible');
+    cy.get('button.settings').should('be.visible');
+  });
+  });
