@@ -10,14 +10,14 @@
         </button>
     </div>
 
-    <div class="card" :class="{ keep: item.keep, removed: item.removed, done: !item.removed && item.completed, spotlight: !item.removed && !item.completed && item.spotlight }" el="center">
-        <div class="card-wrapper" :onclick="eventBus.emit('navigation:task', { data: item })">
+    <div class="card" :class="{ keep: item.keep, removed: item.removed, done: !item.removed && item.completed, spotlight: !item.removed && !item.completed && item.spotlighted }" el="center">
+        <div class="card-wrapper" :onclick="eventBus.emit('navigation:task', item.id)">
             <div class="title">
                 <p :text="item.title"></p>
                 <sprite-icon :name="icon(item)"></sprite-icon>
             </div>
             <div class="data">
-                <span class="category" :text="item.category"></span>
+                <span class="category" :text="category(item.categoryId)"></span>
                 <div class="date-wrapper">
                     <span class="frequency" :text="item.frequency" :hidden="!item.frequency"></span>
                     <span class="date">12.12.2020 00:00</span>

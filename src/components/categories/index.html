@@ -22,7 +22,7 @@
 <template component="field">
     <div class="title" :text="item.title" :hidden="(isCurrent(item.id) && isRenaming)"></div>
     <div class="wrapper-field outline" :hidden="!(isCurrent(item.id) && isRenaming)">
-        <input type="text" :onblur="renameCategory(item)" maxlength="20" class="active">
+        <input type="text" enterKeyHint="done" :onblur="renameCategory(item)" maxlength="20" class="active">
         <div class="cancel-rename"  :onpointerdown.prevent.stop="input.target.value = ''"><sprite-icon name="destroy"></sprite-icon></div>
     </div>
 </template>

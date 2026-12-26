@@ -8,33 +8,32 @@ import { createCategories } from './components/categories'
 import { createTask } from './components/task'
 import { runTimer } from './utils/runTimer'
 import { createTimepicker } from './components/timepicker'
+import toast from './components/toast'
 import './utils/eventBus.js'
 import ui from './ui'
-import tasks from './mock/tasks.js'
+// import tasks from './mock/tasks.js'
+import { api } from './utils/api.js'
 import './components/screens/index.css'
 import './components/settings/index.css'
 import './components/categories/index.css'
 import './components/sheet/index.css'
 import './components/dialog/index.css'
 import './components/timepicker/index.css'
+import './components/toast/index.css'
 import './styles/switch.css'
-
-const animationBtn = {
-	onanimationend: ({ el }) => el.classList.remove('smooth'),
-	onclick: ({ el }) => {
-		el.classList.remove('smooth')
-		el.classList.add('smooth')
-	}
-}
 
 const app = prototy({
 	root: document.body,
+	uses: {
+		toast
+	},
 	params: {
 		ui,
 		lastActiveCard: null,
-		taskPin: tasks[3],
-		taskPlay: tasks[4],
+		taskPin: null,
+		taskPlay: null,
 		timepicker: {},
+		scrollTimeout: null
 	},
 	state: {
 		loaded: false,
@@ -52,12 +51,7 @@ const app = prototy({
 			repeats: 'Never',
 		},
 		countdownName: '',
-		tasks,
-		toast: {
-			text: 'Update raydo',
-			type: 'info', // warning, error
-			action: () => {},
-		},
+		tasks: [],
 		dialog: {
 			text: '',
 			input: '',
@@ -102,9 +96,21 @@ const app = prototy({
 		},
 		uniteTime({ h, m }) {
 			return h + ':' + m
-		}
+		},
+		category(categoryId) {
+			return api.categories.getTitle(categoryId)
+		},
 	},
 	elements: {
+		main: {
+			'onscroll.passive'({ el }) {
+				el.classList.add('is-scrolling')
+				clearTimeout(this.params.scrollTimeout);
+				this.params.scrollTimeout = setTimeout(() => {
+					el.classList.remove('is-scrolling')
+				}, 300)
+			}
+		},
 		categories: {
 			'onscroll.passive'() {
 				this.els.folders.classList.add('hide')
@@ -200,11 +206,13 @@ const app = prototy({
 			}
 		}
 	},
-	created() {
+	async created() {
+
+		this.state.tasks = api.task.getAll()
 		createTimepicker.bind(this)()
+		return true
 	},
 	ready() {
-		console.log(this.els)
 		const screens = createScreenSlider({ container: this.els.screens, mainIndex: 2 })
 		const articles = createScreenSlider({ container: this.els.articles, autoHeight: true })
 
@@ -232,7 +240,6 @@ const app = prototy({
 		})
 		createCalendar(this.els.sheetCalendar)
 		createCategories(this.els.categoriesSection)
-		createTask(this.els.taskSection)
 
 		eventBus.on('calendar:select', (v) => {
 			console.log(v)
@@ -240,7 +247,13 @@ const app = prototy({
 		})
 
 		eventBus.on('navigation:main', () => screens.goToMain()) // const unsub =
-		eventBus.on('navigation:task', () => screens.goTo(3))
+		eventBus.on('navigation:task', (id) => {
+			createTask(this.els.taskSection, id)
+			screens.goTo(3)
+		})
+		eventBus.on('navigation:task:keep', () => {
+			screens.goTo(3)
+		})
 		eventBus.on('navigation:category', () => screens.goTo(1))
 		eventBus.on('navigation:settings', () => screens.goTo(0))
 
@@ -283,6 +296,21 @@ const app = prototy({
 			}
 			element.showModal()
 		})
+
+		eventBus.on('task:add', ({ data }) => {
+			// { icon: 'update', text: 'Hidden by filters', // 'Task created', type: 'positive' }
+			this.state.tasks.unshift(data)
+			this.uses.toast.show({ icon: 'success', text: 'Task created', type: 'positive' }) // 'Hidden by filters'
+			this.els.main.classList.add('added')
+			this.els.main.onanimationend = () => this.els.screens.classList.remove('added')
+		})
+
+		// eventBus.on('toast:show', (options) => {
+		// 	// { icon: 'update', text: 'Hidden by filters', // 'Task created', type: 'positive' }
+		// 	this.uses.toast.show(options)
+		// })
+
 		this.state.loaded = true
+
 	}
 })

@@ -210,7 +210,7 @@ export async function createCategories(element) {
 				this.state.isSelecting = true
 				this.params.selectCategory = () => {
 					fn(this.state.current.id)
-					eventBus.emit('navigation:task')
+					eventBus.emit('navigation:task:keep')
 				}
 			})
 			this.root.innerHTML = template

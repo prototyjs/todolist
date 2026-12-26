@@ -1,3 +1,5 @@
+import { generateId } from './generateId.js'
+
 export default class Service {
 	constructor() {
 		this.storageKey = 'rayDoDB'
@@ -5,6 +7,7 @@ export default class Service {
 		this.todos = this.load(this.storageKey)
 		this.pins = this.load(this.pinsKey)
 		this.maxPins = 1
+		this.generateId = generateId
 	}
 	load(key) {
 		try {
@@ -15,8 +18,12 @@ export default class Service {
 			return []
 		}
 	}
-	getCurrent() {
-		return null
+	getTask(id) {
+		const todo = this.todos.find(t => t.id === id)
+		if (!todo) {
+			throw new Error(`Todo with id ${id} not found`)
+		}
+		return todo
 	}
 	save() {
 		try {
@@ -38,7 +45,7 @@ export default class Service {
 		}
 		localStorage.setItem(this.pinsKey, JSON.stringify(this.pins))
 	}
-	add({ title, description = '', categoryId, period }) {
+	create({ title, description = '',  spotlighted = false, categoryId, notificationsAt = '', durationAt = '', repeatInterval = '' }) {
 		if (!title || title.trim() === '') {
 			throw new Error('Title is required')
 		}
@@ -46,21 +53,16 @@ export default class Service {
 			id: this.generateId(),
 			title: title.trim(),
 			description: description.trim(),
-			categoryId,
-			period,
+			spotlighted,
+			categoryId: categoryId || 'general',
 			createdAt: new Date().toISOString(),
 			updatedAt: new Date().toISOString(),
 			completed: false,
 			removed: false,
-			spotlighted: false,
 			date: null, // const now = new Date().toISOString();
-			notifications: {
-				time: '10:30'
-			},
-			duration: {
-				time: '10:30'
-			},
-			repeats: ''
+			notificationsAt: '10:30',
+			durationAt: '10:30',
+			repeatInterval: ''
 		}
 		this.todos.push(newTodo)
 		this.save()

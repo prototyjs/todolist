@@ -14,7 +14,7 @@ export default class Service {
 		this.data.forEach(folder => folder.categories.forEach(category => this.categories.set(category.id, category)))
 	}
 	load() {
-		const sample = [{ id: 'inbox', title: 'Inbox', categories: [{ id: 'general', title: 'General', count: 0 }] }]
+		const sample = [{ id: 'inbox', title: 'inbox', categories: [{ id: 'general', title: 'general', count: 0 }] }]
 		try {
 			const data = localStorage.getItem(this.storageKey)
 			if (data) {

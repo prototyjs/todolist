@@ -1,0 +1,51 @@
+.overlay {
+    position: sticky;
+    min-width: 320px;
+    width: max-content;
+    max-width: 100%;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    font-weight: 600;
+    z-index: 99;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: opacity .5s cubic-bezier(0.4, 0, 0.2, 1), width .6s cubic-bezier(0.1, 0.9, 0.2, 1);
+    left: var(--spacing-s);
+}
+.toast {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-m);
+    padding: var(--spacing-m) var(--spacing-l);
+    font-size: var(--font-size-title);
+    color: var(--color-bg-app);
+    background-color: white;
+    touch-action: none;
+    user-select: none;
+    p {
+        flex: 1;
+    }
+    &[data-type] {
+        background-color: var(--toast-color, white);
+        color: var(--color-white);
+        font-weight: 500;
+    }
+    &[data-type="positive"] {
+        --toast-color: #217e21;
+
+    }
+    &[data-type="negative"] {
+        --toast-color: #ad2936;
+    }
+}
+
+.is-scrolling, .searchShow {
+    .overlay {
+        opacity: 0;
+        width: 100px;
+        pointer-events: none;
+        .toast {
+            opacity: 0;
+            transition: opacity .3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    }
+}

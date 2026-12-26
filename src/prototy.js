@@ -86,6 +86,9 @@ function dynamicFunction(code, bus, els, key = "") {
           if (prop in bus.params) {
             return bus.params[prop];
           }
+			if (prop in bus.uses) { // !
+			    return bus.uses[prop]
+			}
           if (prop === "root") {
             return bus.root;
           }
@@ -332,6 +335,10 @@ function html(element, value, modifier, args, transform) {
 __name(html, "html");
 function show(element, value) {
   element.style.display = value ? "" : "none";
+	const nextElement = element.nextElementSibling
+	if (nextElement && nextElement.hasAttribute('show-else')) {
+		nextElement.style.display = value ? 'none' : ''
+	}
 }
 __name(show, "show");
 const innerDirectives = {
@@ -1003,6 +1010,7 @@ const _Prototy = class _Prototy {
     elements = {},
     components = {},
     setters = {},
+	uses = {},
     created,
     ready
   }) {
@@ -1021,13 +1029,33 @@ const _Prototy = class _Prototy {
       methods: this.methods,
       params,
       components: mapComponents(components),
-      els: {}
+      els: {},
+	  uses: {},
     };
-    bindMethods(this.methods, methods, this.bus);
-    bindMethods(this.setters, setters, this.bus);
+    bindMethods(this.methods, methods, this.bus)
+    bindMethods(this.setters, setters, this.bus)
+	  for (const key in uses) {
+		  if (typeof uses[key] === 'function') {
+			  const state = this.createProxy({}, `uses.${key}.state`)
+			  const params = uses[key].call(this.bus, state) || {}
+
+			  const tpl = { ...params }
+
+			  for (const stateKey of Object.keys(state)) {
+				  Object.defineProperty(tpl, stateKey, {
+					  enumerable: true,
+					  get: () => state[stateKey],
+					  set: (val) => { state[stateKey] = val }
+				  })
+			  }
+
+			  this.bus.uses[key] = tpl
+		  }
+	  }
+	  console.log(elements);
     this.nodes = new Nodes({
       listeners: /* @__PURE__ */ __name((element, key, value, component2) => {
-        const func = dynamicFunction(value, component2.bus, component2.els, "event");
+        const func = dynamicFunction(value, component2.bus, component2.els, "event")
         this.listeners.add(element, key, (event) => {
           const ctx = this.getContext(element);
           return func(element, ctx, event);
@@ -1058,9 +1086,12 @@ const _Prototy = class _Prototy {
       context: this.updateContext.bind(this),
       transform: this.modifiers.transform.bind(this.modifiers)
     });
-    created == null ? void 0 : created.call(this.bus);
-    this.setup(root, { bus: this.bus, els: this.bus.els, elements });
-    ready == null ? void 0 : ready.call(this.bus);
+	  created == null ? void 0 : created.call(this.bus);
+		this.setup(root, { bus: this.bus, els: this.bus.els, elements });
+		ready == null ? void 0 : ready.call(this.bus);
+
+    //
+
   }
   /**
    * @param { HTMLElement } element
@@ -1330,12 +1361,12 @@ const _Prototy = class _Prototy {
         const fullPath = path ? `${path}.${property2.toString()}` : property2.toString();
         let newValue = value;
         if (isObject(value) && !(value instanceof Date) && !value[IS_PROXY]) {
-          newValue = self.createProxy(value, fullPath);
+	        newValue = self.createProxy(value, fullPath, target) // !
         }
 	      const setterKey = self.findSetter(fullPath)
 
         if (setterKey && !self.activeSetters.has(fullPath)) {
-          self.activeSetters.add(setterKey);
+          self.activeSetters.add(fullPath); // !
           try {
             newValue = self.setters[setterKey](newValue, oldValue, fullPath);
             if (Object.is(oldValue, newValue)) {
@@ -1345,7 +1376,7 @@ const _Prototy = class _Prototy {
             log.error('Error in setter for "{0}": {1}', fullPath, e.message);
             newValue = oldValue;
           } finally {
-            self.activeSetters.delete(setterKey);
+            self.activeSetters.delete(fullPath); // !
           }
         }
         const success = Reflect.set(target, property2, newValue, receiver);

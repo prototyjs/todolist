@@ -44,7 +44,7 @@
             </div>
         </section>
         <section name="categories" el="categoriesSection" hidden></section>
-        <section name="main">
+        <section name="main" el="main">
             <div class="main-wrapper">
                 <header>
                     <div class="header-wrapper">
@@ -72,15 +72,17 @@
                     </div>
                 </header>
                 <div class="pin-wrapper">
-                    <div class="list" :component="components.card" :props="{ item: taskPin }"></div>
+                    <div class="list" :component="taskPin && components.card" :props="{ item: taskPin }"></div>
                 </div>
                 <main class="list" :each="tasks" :component="components.card"></main>
-                <div class="total">Showing <span :text="tasks.length">0</span> tasks</div>
-                <div class="current-task">
-                    <div class="title" :text="taskPlay.title"></div>
-                    <div class="time">00:00:00</div>
+                <div class="total" :hidden="!tasks.length">Showing <span :text="tasks.length">0</span> tasks</div>
+                <div class="overlay" :hidden="!toast.text" :onclick="toast.click(event)">
+                    <div class="toast" el="toast">
+                        <sprite-icon :name="toast.icon"></sprite-icon>
+                        <p :text="toast.text"></p>
+                    </div>
                 </div>
-                <nav class="bottom-bar outline">
+                <nav class="bottom-bar outline fixed">
                     <div class="bottom-wrapper">
                         <button class="settings" :onclick="eventBus.emit('navigation:settings')">
                             <sprite-icon name="control"></sprite-icon>
@@ -90,7 +92,7 @@
                         </button>
                         <div class="search-bar">
                             <sprite-icon name="search"></sprite-icon>
-                            <input type="text" placeholder="Search...">
+                            <input type="text" enterKeyHint="search" placeholder="Search...">
                         </div>
                         <button class="search" el="searchBtn">
                             <sprite-icon :name="searchShow ? 'close': 'search'"></sprite-icon>
@@ -104,9 +106,6 @@
             </div>
         </section>
         <section name="task" el="taskSection" hidden></section>
-    </div>
-    <div class="toast" :onclick="toast.action" :hidden="!toast.text">
-        <sprite-icon name="update"></sprite-icon><span :text="toast.text"></span>
     </div>
     <div popover="auto" id="bottom-sheet" class="bottom-sheet" el="sheet">
         <div class="articles" el="articles">

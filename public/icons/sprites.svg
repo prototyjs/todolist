@@ -47,6 +47,9 @@
   <symbol id="icon-edit" viewBox="0 0 30 30">
     <path d="m20 0 5 5 5 5-10 10-10 10H0V20l10-10z"/>
   </symbol>
+  <symbol id="icon-error" viewBox="0 0 30 30">
+    <path d="M10 25h10v5H10zm0-25h10v20H10z"/>
+  </symbol>
   <symbol id="icon-export" viewBox="0 0 30 30">
     <path d="M0 0h30v5H0zm0 30h30V10H0zm15-15 7.5 10h-15z"/>
   </symbol>
@@ -55,6 +58,9 @@
   </symbol>
   <symbol id="icon-folders" viewBox="0 0 30 30">
     <path d="M25 15v10H5V15zm5-5H0v20h30zM0 0h15v5H0z"/>
+  </symbol>
+  <symbol id="icon-found" viewBox="0 0 30 30">
+    <path d="M21.25 6.25A8.73 8.73 0 0 0 15 8.88a8.73 8.73 0 0 0-6.25-2.63C3.92 6.25 0 10.17 0 15s3.92 8.75 8.75 8.75A8.73 8.73 0 0 0 15 21.12a8.73 8.73 0 0 0 6.25 2.63c4.83 0 8.75-3.92 8.75-8.75s-3.92-8.75-8.75-8.75m-12.5 12.5C6.68 18.75 5 17.07 5 15s1.68-3.75 3.75-3.75S12.5 12.93 12.5 15s-1.68 3.75-3.75 3.75m12.5 0c-2.07 0-3.75-1.68-3.75-3.75s1.68-3.75 3.75-3.75S25 12.93 25 15s-1.68 3.75-3.75 3.75"/>
   </symbol>
   <symbol id="icon-general" viewBox="0 0 30 30">
     <path d="M25 5h5v20h-5zM15 5h5v20h-5zM0 5h10v20H0z"/>
@@ -157,6 +163,9 @@
   </symbol>
   <symbol id="icon-stop" viewBox="0 0 30 30">
     <path d="M0 30V0h30v30z"/>
+  </symbol>
+  <symbol id="icon-success" viewBox="0 0 30 30">
+    <path d="m24.76 2.26-14.8 14.8L5.2 12.3 0 17.5l10 10 20-20z"/>
   </symbol>
   <symbol id="icon-time" viewBox="0 0 30 30">
     <path d="M27.5 15c0-4.09-1.97-7.7-5-9.98V0h-15v5.02c-3.03 2.28-5 5.9-5 9.98s1.97 7.7 5 9.98V30h15v-5.02c3.03-2.28 5-5.9 5-9.98M15 22.5c-4.14 0-7.5-3.36-7.5-7.5s3.36-7.5 7.5-7.5 7.5 3.36 7.5 7.5-3.36 7.5-7.5 7.5"/>
