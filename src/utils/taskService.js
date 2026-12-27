@@ -1,38 +1,66 @@
 import { generateId } from './generateId.js'
+import { storage } from './storage.js'
 
 export default class Service {
+	#ready = null
+
 	constructor() {
 		this.storageKey = 'rayDoDB'
 		this.pinsKey = 'rayDoPin'
-		this.todos = this.load(this.storageKey)
-		this.pins = this.load(this.pinsKey)
+		this.todos = []
+		this.pins = []
 		this.maxPins = 1
 		this.generateId = generateId
+		this.loaded = false
 	}
-	load(key) {
+
+	async init() {
+		return (this.#ready ??= this.#load())
+	}
+
+	async #load() {
 		try {
-			const data = localStorage.getItem(key)
-			return data ? JSON.parse(data) : []
+			this.todos = await this.load(this.storageKey)
+			this.pins = await this.load(this.pinsKey)
 		} catch (error) {
- 			console.error('Error loading:', error)
-			return []
+			console.error('Error loading:', error)
+			this.todos = []
+			this.pins = []
+		} finally {
+			this.loaded = true
 		}
 	}
+
+	async load(key) {
+		const data = await storage.get(key)
+		return Array.isArray(data) ? data : []
+	}
+
+	#ensureLoaded() {
+		if (!this.loaded) {
+			throw new Error('TaskService is not initialized')
+		}
+	}
+
+	async #persist(key, value) {
+		await storage.set(key, value).catch(error => console.error('Error saving:', error))
+	}
+
 	getTask(id) {
+		this.#ensureLoaded()
 		const todo = this.todos.find(t => t.id === id)
 		if (!todo) {
 			throw new Error(`Todo with id ${id} not found`)
 		}
 		return todo
 	}
+
 	save() {
-		try {
-			localStorage.setItem(this.storageKey, JSON.stringify(this.todos))
-		} catch (error) {
-			console.error('Error saving todos:', error)
-		}
+		this.#persist(this.storageKey, this.todos)
 	}
+
 	pin(id) {
+		this.#ensureLoaded()
 		const index = this.pins.findIndex(item => item === id)
 		if (index === -1) {
 			if (this.pins.length === this.maxPins) {
@@ -43,9 +71,11 @@ export default class Service {
 		} else {
 			this.pins.splice(index, 1)
 		}
-		localStorage.setItem(this.pinsKey, JSON.stringify(this.pins))
+		this.#persist(this.pinsKey, this.pins)
 	}
-	create({ title, description = '',  spotlighted = false, categoryId, notificationsAt = '', durationAt = '', repeatInterval = '' }) {
+
+	create({ title, description = '', spotlighted = false, categoryId, notificationsAt = '', durationAt = '', repeatInterval = '' }) {
+		this.#ensureLoaded()
 		if (!title || title.trim() === '') {
 			throw new Error('Title is required')
 		}
@@ -59,7 +89,7 @@ export default class Service {
 			updatedAt: new Date().toISOString(),
 			completed: false,
 			removed: false,
-			date: null, // const now = new Date().toISOString();
+			date: null,
 			notificationsAt: '10:30',
 			durationAt: '10:30',
 			repeatInterval: ''
@@ -68,22 +98,24 @@ export default class Service {
 		this.save()
 		return newTodo
 	}
+
 	handleRepeating(todo) {
-		const currentTrigger = new Date(todo.notification.triggerAt);
+		const currentTrigger = new Date(todo.notification.triggerAt)
 
 		if (todo.notification.repeatInterval === 'daily') {
-			currentTrigger.setDate(currentTrigger.getDate() + 1);
-			todo.notification.triggerAt = currentTrigger.toISOString();
+			currentTrigger.setDate(currentTrigger.getDate() + 1)
+			todo.notification.triggerAt = currentTrigger.toISOString()
 		} else if (todo.notification.repeatInterval === 'weekly') {
-			currentTrigger.setDate(currentTrigger.getDate() + 7);
-			todo.notification.triggerAt = currentTrigger.toISOString();
+			currentTrigger.setDate(currentTrigger.getDate() + 7)
+			todo.notification.triggerAt = currentTrigger.toISOString()
 		} else {
-
-			todo.notification.triggerAt = null;
+			todo.notification.triggerAt = null
 		}
-		return todo;
+		return todo
 	}
+
 	delete(id) {
+		this.#ensureLoaded()
 		const index = this.todos.findIndex(item => item.id === id)
 		if (index === -1) {
 			throw new Error(`Todo with id ${id} not found`)
@@ -92,7 +124,9 @@ export default class Service {
 		this.save()
 		return deleted
 	}
+
 	update(item) {
+		this.#ensureLoaded()
 		const { id } = item
 		const todo = this.todos.find(t => t.id === id)
 		if (!todo) {
@@ -101,7 +135,7 @@ export default class Service {
 
 		['title', 'description', 'category', 'period', 'completed', 'removed'].forEach((key) => {
 			if (item[key] !== undefined) {
-				todo[key] = (typeof todo[key] === 'boolean') ?  Boolean(item[key]) : item[key].trim()
+				todo[key] = (typeof todo[key] === 'boolean') ? Boolean(item[key]) : item[key].trim()
 			}
 		})
 
@@ -109,6 +143,7 @@ export default class Service {
 		this.save()
 		return todo
 	}
+
 	search(query) {
 		if (!query || query.trim() === '') {
 			return this.getAll()
@@ -119,15 +154,19 @@ export default class Service {
 			todo.description.toLowerCase().includes(searchTerm)
 		)
 	}
+
 	getAll() {
 		return [...this.todos]
 	}
+
 	getByStatus(completed) {
 		return this.todos.filter(todo => todo.completed === Boolean(completed))
 	}
+
 	getByCategory(category) {
 		return this.todos.filter(todo => todo.category === category)
 	}
+
 	getByPeriod(period) {
 
 	}

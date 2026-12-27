@@ -1,41 +1,60 @@
 import { generateId } from './generateId.js'
+import { storage } from './storage.js'
 
 export default class Service {
+	#ready = null
+
 	constructor() {
 		this.storageKey = 'rayDoCategories'
-		this.data = this.load()
+		this.data = []
 		this.categories = new Map()
-		this.rebuildCategories()
 		this.generateId = generateId
 		this.limit = 5
+		this.loaded = false
 	}
+
+	async init() {
+		return (this.#ready ??= this.#load())
+	}
+
+	async #load() {
+		try {
+			this.data = await this.load()
+		} catch (error) {
+			console.error('Error loading categories:', error)
+			this.data = createDefaultData()
+		} finally {
+			this.rebuildCategories()
+			this.loaded = true
+		}
+	}
+
+	async load() {
+		const data = await storage.get(this.storageKey)
+		if (Array.isArray(data) && data.length) {
+			return data
+		}
+		return createDefaultData()
+	}
+
+	#ensureLoaded() {
+		if (!this.loaded) {
+			throw new Error('CategoryService is not initialized')
+		}
+	}
+
 	rebuildCategories() {
 		this.categories.clear()
 		this.data.forEach(folder => folder.categories.forEach(category => this.categories.set(category.id, category)))
 	}
-	load() {
-		const sample = [{ id: 'inbox', title: 'inbox', categories: [{ id: 'general', title: 'general', count: 0 }] }]
-		try {
-			const data = localStorage.getItem(this.storageKey)
-			if (data) {
-				return JSON.parse(data)
-			} else {
-				return sample
-			}
-		} catch (error) {
-			console.error('Error loading categories:', error)
-			return sample
-		}
-	}
+
 	save() {
-		try {
-			localStorage.setItem(this.storageKey, JSON.stringify(this.data))
-			this.rebuildCategories()
-		} catch (error) {
-			console.error('Error saving:', error)
-		}
+		this.rebuildCategories()
+		storage.set(this.storageKey, this.data).catch(error => console.error('Error saving:', error))
 	}
+
 	renameFolder(folderId, name) {
+		this.#ensureLoaded()
 		if (folderId === 'inbox') {
 			throw new Error(`System folder`)
 		}
@@ -47,7 +66,9 @@ export default class Service {
 		this.save()
 		return folder
 	}
+
 	renameCategory(categoryId, name) {
+		this.#ensureLoaded()
 		if (categoryId === 'general') {
 			throw new Error(`System category`)
 		}
@@ -59,7 +80,9 @@ export default class Service {
 		this.save()
 		return category
 	}
+
 	mergeCategories(fromCategoryId, toCategoryId) {
+		this.#ensureLoaded()
 		const fromCategory = this.categories.get(fromCategoryId)
 		const toCategory = this.categories.get(toCategoryId)
 		if (!fromCategory || !toCategoryId) {
@@ -67,11 +90,12 @@ export default class Service {
 		}
 		toCategory.count += fromCategory.count
 		fromCategory.count = 0
-		// taskApi
 		this.save()
 		return toCategory
 	}
+
 	addFolder(name) {
+		this.#ensureLoaded()
 		if (this.data.length >= this.limit) {
 			throw new Error(`Maximum folder limit reached (${this.limit})`)
 		}
@@ -86,7 +110,9 @@ export default class Service {
 		this.save()
 		return JSON.parse(JSON.stringify(newFolder))
 	}
+
 	addCategory(name, folderId) {
+		this.#ensureLoaded()
 		const folder = this.data.find(f => f.id === folderId)
 		if (!folder) {
 			throw new Error(`Folder visual not found`)
@@ -99,14 +125,16 @@ export default class Service {
 		const newCategory = {
 			id: this.generateId(),
 			title: name,
-			count: !folder.categories.length ? 0 : 5, // for testing
+			count: !folder.categories.length ? 0 : 5,
 		}
 
 		folder.categories.push(newCategory)
 		this.save()
 		return JSON.parse(JSON.stringify(newCategory))
 	}
+
 	deleteFolder(folderId) {
+		this.#ensureLoaded()
 		const index = this.data.findIndex(folder => folder.id === folderId)
 		if (index === -1) {
 			throw new Error(`Folder not found`)
@@ -121,7 +149,9 @@ export default class Service {
 		this.save()
 		return { success: true }
 	}
+
 	deleteCategory(categoryId) {
+		this.#ensureLoaded()
 		const category = this.categories.get(categoryId)
 		if (!category) {
 			throw new Error(`Category not found`)
@@ -139,7 +169,9 @@ export default class Service {
 		this.save()
 		return { success: true }
 	}
+
 	incrementCategoryCount(categoryId, value = 1) {
+		this.#ensureLoaded()
 		const category = this.categories.get(categoryId)
 		if (!category) {
 			throw new Error(`Category not found`)
@@ -148,7 +180,9 @@ export default class Service {
 		this.save()
 		return category
 	}
+
 	decrementCategoryCount(categoryId, value = 1) {
+		this.#ensureLoaded()
 		const category = this.categories.get(categoryId)
 		if (!category) {
 			throw new Error(`Category not found`)
@@ -157,6 +191,7 @@ export default class Service {
 		this.save()
 		return category
 	}
+
 	getCompleted(categoryId) {
 		const category = this.categories.get(categoryId)
 		if (!category) {
@@ -164,10 +199,16 @@ export default class Service {
 		}
 		return 5
 	}
+
 	getAll() {
 		return JSON.parse(JSON.stringify(this.data))
 	}
+
 	getTitle(categoryId) {
 		return this.categories.get(categoryId)?.title || 'unknown'
 	}
+}
+
+function createDefaultData() {
+	return [{ id: 'inbox', title: 'inbox', categories: [{ id: 'general', title: 'general', count: 0 }] }]
 }

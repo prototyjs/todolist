@@ -1,3 +1,5 @@
+import { storage } from './storage.js'
+
 class Notifications {
   static PERMISSION_KEY = "notifications-permission-asked"
 
@@ -12,21 +14,23 @@ class Notifications {
     return navigator.serviceWorker.ready
   }
 
-  setupAutoPermission(onGranted) {
+  async setupAutoPermission(onGranted) {
     if (!Notifications.isSupported()) return
 
-    if (localStorage.getItem(Notifications.PERMISSION_KEY)) return
+    let asked = null
+    try {
+      asked = await storage.get(Notifications.PERMISSION_KEY)
+    } catch {}
+    if (asked) return
 
     if (Notification.permission !== "default") {
-      localStorage.setItem(Notifications.PERMISSION_KEY, "true")
+      void storage.set(Notifications.PERMISSION_KEY, true).catch(() => {})
       return
     }
 
     const askOnce = async () => {
       document.removeEventListener("click", askOnce, true)
       document.removeEventListener("touchstart", askOnce, true)
-
-      localStorage.setItem(Notifications.PERMISSION_KEY, "true")
 
       try {
         const permission = await Notification.requestPermission()
@@ -38,6 +42,8 @@ class Notifications {
       } catch (e) {
         console.warn("[Notifications] Bad request:", e)
       }
+
+      void storage.set(Notifications.PERMISSION_KEY, true).catch(() => {})
     }
 
     document.addEventListener("click", askOnce, { capture: true, once: true })

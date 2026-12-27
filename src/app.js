@@ -22,7 +22,14 @@ import './components/timepicker/index.css'
 import './components/toast/index.css'
 import './styles/switch.css'
 
-const app = prototy({
+async function start() {
+	try {
+		await api.init()
+	} catch (error) {
+		console.error('Failed to initialize storage:', error)
+	}
+
+	prototy({
 	root: document.body,
 	uses: {
 		toast
@@ -314,3 +321,6 @@ const app = prototy({
 
 	}
 })
+}
+
+start()
