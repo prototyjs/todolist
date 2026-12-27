@@ -37,7 +37,7 @@
     <ul :each="folders" class="folders" scope="folder">
         <li class="folder-item" :hidden="folder.role && folders.length > limit">
 
-            <div class="folder" :onclick="handleMenu(event, 'folder', folder)" :class="{ outline: isCurrent(folder.id) }" cy="add-folder">
+            <div class="folder" :onclick="handleMenu(event, 'folder', folder)" :class="{ outline: isCurrent(folder.id) }" cy="folder">
                 <div class="content">
                     <sprite-icon :name="getUI(folder, 'icon')"></sprite-icon>
                     <div :component="components.field" :props="{ item: folder }"></div>
@@ -55,7 +55,7 @@
                     :onclick="handleMenu(event, 'category', category, folder)"
                     :class="{ outline: isCurrent(category.id), self: isMoving && target && (category.id == target?.id) }"
                     :hidden="category.role && folder?.categories.length > limit"
-                    :cy="add-category">
+                    :cy="category">
 
                     <div class="content">
                         <sprite-icon :name="getUI(category, 'icon')"></sprite-icon>
