@@ -24,6 +24,12 @@ export async function createTask(element, id) {
 			maxlengthName: 35,
 			currentTitle: ''
 		},
+		setters: {
+			'task.*'(v) {
+				this.state.hasChanges = true
+				return v
+			}
+		},
 		computed: {
 			category() {
 				return api.categories.getTitle(this.state.task.categoryId || 'general')
@@ -34,22 +40,11 @@ export async function createTask(element, id) {
 		},
 		methods: {
 			save() {
-				const trimmed = this.state.task.title?.trim()
-				const isNew = !this.state.task.id
-				if (isNew) {
-					this.params.currentTitle = trimmed
-					const task = api.task.create(this.state.task)
-					console.log(task)
-					if (task) {
-						eventBus.emit('task:add', { data: task })
-					}
-				} else {
-					const task = api.task.create(this.state.task)
-					if (task) {
-						//
-					}
-				}
-				this.methods.close()
+				const action = id ? 'update' : 'create'
+				this.state.task = api.task[action](this.state.task)
+				eventBus.emit('navigation:main')
+				eventBus.emit(`task:${ action }`, { data: this.state.task })
+				this.state.hasChanges = false
 			},
 			blur() {
 				const trimmed = this.state.task.title?.trim()
@@ -68,6 +63,9 @@ export async function createTask(element, id) {
 			},
 			close() {
 				eventBus.emit('navigation:main')
+				if (this.state.hasChanges && id) {
+					eventBus.emit('toast:show',{ text: 'Unsaved changes ', type: 'warning' })
+				}
 			}
 		},
 		created() {
@@ -89,8 +87,10 @@ export async function createTask(element, id) {
 						task.durationAt = ''
 						task.repeatInterval = ''
 					}
-					// save
 				}
+			})
+			eventBus.on('navigation:task:keep', (id) => {
+				this.state.task.categoryId = id
 			})
 			this.root.innerHTML = template
 		}

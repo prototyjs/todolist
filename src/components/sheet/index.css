@@ -1,42 +1,64 @@
 .bottom-sheet[popover] {
     position: fixed;
-    inset: auto 0 0 0;
-
+    inset: 0;
     width: 100%;
-    height: 466px;
-    max-height: 85vh;
-    margin: 0;
-    box-sizing: border-box;
-
+    height: 100%;
     border: none;
-    background: var(--pc-bg-color);
-    border-top-left-radius: var(--spacing-l);
-    border-top-right-radius: var(--spacing-l);
-    box-shadow: 0 -8px 30px rgba(255, 255, 255, 0.1);
-
-    /*padding-bottom: env(safe-area-inset-bottom);*/
-
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-
+    display: flex;
+    align-items: end;
+    background-color: transparent;
     transform: translateY(100%);
-    transition:
-            transform .2s cubic-bezier(0.32, 0.94, 0.6, 1),
-            display .2s allow-discrete;
+    transition: transform .4s cubic-bezier(0.32, 0.94, 0.6, 1);
+    z-index: 10;
+    .articles {
+        top: auto;
+        bottom: 0;
+        background: var(--pc-bg-color);
+        border-top-left-radius: var(--spacing-l);
+        border-top-right-radius: var(--spacing-l);
+        box-shadow: 0 -8px 30px rgba(255, 255, 255, 0.1);
+
+        /*padding-bottom: env(safe-area-inset-bottom);*/
+
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
     .content {
         padding: var(--spacing-s);
         ul {
             margin: var(--spacing-m) 0 var(--spacing-l) 0;
         }
-
+    }
+    &:not(.date-filters) [name="main"] {
+        .screen-top-bar {
+            justify-content: end;
+        }
+    }
+    .periods {
+        display: none;
+    }
+    &.date-filters [name="main"] {
+        .screen-top-bar {
+            .periods {
+                display: flex;
+                button {
+                    outline: none !important;
+                }
+            }
+        }
+        .group {
+            display: none;
+        }
     }
 }
 
 
 .bottom-sheet[popover]:popover-open {
     transform: translateY(0);
-    transition: height .35s cubic-bezier(0.4, 0, 0.2, 1)
+    .articles {
+        transition: height .2s cubic-bezier(0.32, 0.94, 0.6, 1);
+    }
 }
 
 @starting-style {
@@ -48,7 +70,7 @@
 .bottom-sheet[popover]::backdrop {
     background: rgba(0, 0, 0, .2);
     opacity: 0;
-    transition: opacity 0.3s ease, display 0.3s allow-discrete;
+    transition: opacity .3s ease, display .3s allow-discrete;
 }
 
 .bottom-sheet[popover]:popover-open::backdrop {

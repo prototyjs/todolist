@@ -1,7 +1,7 @@
 <div class="screen-top-bar">
-    <button class="outline" :onclick="close()">Close</button>
+    <button class="outline" :onclick="close()" :text="hasChanges ? 'Cancel' : 'Close'"></button>
     <h4><sprite-icon name="edit"></sprite-icon>Task</h4>
-    <button class="outline" :onclick="save()" :disabled="!task.title.trim().length" :show="!task.id"><span>Done</span></button>
+    <button class="outline" :onclick="save()" :disabled="!task.title.trim().length" :show="!task.id || hasChanges"><span>Done</span></button>
     <button class="outline" :onclick="" show-else><sprite-icon name="share"></sprite-icon><span>Share</span></button>
 </div>
 <div class="content">
@@ -24,6 +24,6 @@
     </div>
 </div>
 <div class="screen-bottom-bar">
-    <button class="outline" :onclick="eventBus.emit('navigation:category', (id) => task.categoryId = id)" :disabled="!task.title.length"><sprite-icon name="catalog"></sprite-icon><span :text="category"></span></button>
+    <button class="outline" :onclick="eventBus.emit('navigation:category', true)" :disabled="!task.title.length"><sprite-icon name="catalog"></sprite-icon><span :text="category"></span></button>
     <button class="outline" :onclick="eventBus.emit('popover:task')" :disabled="!task.title.length"><sprite-icon name="calendar"></sprite-icon><span :text="date"></span></button>
 </div>

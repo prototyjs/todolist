@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Black Ball Sticker - Ultra Smooth</title>
+    <style>
+        :root {
+            /* === 1. РАЗМЕРЫ И ПРОПОРЦИИ === */
+            --area-size: 200px;          /* Размер всей области стикера */
+            --ball-size: 40cqw;          /* Размер персонажа (20% от ширины области) */
+            --eye-size: 15%;             /* Размер глаза относительно шара */
+            --eye-base-y: 15deg;         /* Базовое смещение глаза вверх по сфере */
+
+            /* === 2. ТАЙМИНГ === */
+            --anim-duration: 4.6s;       /* Общая длительность одного цикла */
+
+            /* === 3. НАКЛОН ГОЛОВЫ ВЛЕВО ("КАК СОБАКА ПРИСЛУШИВАЕТСЯ") === */
+            --tilt-angle: -65deg;        /* Угол наклона головы */
+            --tilt-shift-x: -15%;        /* Смещение тела влево при наклоне */
+            --tilt-shift-y: 5%;          /* Легкое приседание при наклоне */
+
+            /* === 4. НАСТРОЙКИ ЕСТЕСТВЕННОГО МОРГАНИЯ === */
+            --wink-close-y: 0.05;        /* Степень закрытия (0.04 = тонкая щелочка, 0 = полностью) */
+            --wink-dim: 0.5;             /* Насколько сильно тухнет свет глаза при моргании */
+
+            /* === 5. ОДОБРИТЕЛЬНЫЕ КИВКИ === */
+            --nod-eye-angle: -25deg;     /* Глубина кивка взглядом вниз */
+            --nod-body-y: 10%;           /* Насколько сильно тело приседает при кивке */
+
+            /* === 6. НАСТРОЙКИ ШЛЕЙФА И КОНТРОВОГО БЛИКА === */
+            --trail-step: 0.032s;        /* Длина шлейфа (шаг отставания слоев) */
+            --trail-blur: 1px;           /* Мягкость размытия шлейфа */
+            --rim-color: rgba(255, 255, 255, 0.1); /* Яркость контрового блика на краю */
+
+            /* === 7. НАСТРОЙКИ ТЕНИ НА ПОЛУ === */
+            --shadow-opacity: .6;      /* Базовая плотность тени */
+            --shadow-blur: 3px;          /* Базовое размытие тени */
+            --shadow-offset-y: 40cqw;    /* Расстояние тени от центра вниз */
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #050505;
+        }
+
+        .sticker-area {
+            width: var(--area-size);
+            height: var(--area-size);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            container-type: inline-size;
+            background: linear-gradient(0deg,#121212 45%, rgba(0, 0, 0, 0) 100%);
+            border-radius: 32px;
+        }
+
+        /* Тень на поверхности под персонажем */
+        .floor-shadow {
+            position: absolute;
+            width: calc(var(--ball-size) * 0.85);
+            height: calc(var(--ball-size) * 0.18);
+            /* Располагаем строго под шаром */
+            transform: translate3d(0%, var(--shadow-offset-y), 0);
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 75%);
+            filter: blur(var(--shadow-blur));
+            opacity: var(--shadow-opacity);
+            pointer-events: none;
+            will-change: transform, filter, opacity;
+            animation: shadow-physics var(--anim-duration) ease-in-out infinite;
+        }
+
+        .ball-wrapper {
+            width: var(--ball-size);
+            height: var(--ball-size);
+            position: relative;
+            border-radius: 50%;
+            background: #070707;
+            overflow: hidden;
+            perspective: calc(var(--ball-size) * 1.75);
+            will-change: transform;
+            animation: body-tilt-and-nod var(--anim-duration) ease-in-out infinite;
+        }
+
+        /* Общий 3D-каркас для основного глаза и слоев шлейфа */
+        .sphere-pivot {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            animation: eye-tilt-and-nod var(--anim-duration) ease-in-out infinite;
+        }
+
+        /* Базовый стиль глаза */
+        .eye {
+            position: absolute;
+            width: var(--eye-size);
+            height: var(--eye-size);
+            top: calc((100% - var(--eye-size)) / 2);
+            left: calc((100% - var(--eye-size)) / 2);
+            background: #ffffff;
+            border-radius: 50%;
+            transform-origin: center 65%;
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2));
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+            --base-opacity: 1;
+            animation: eye-wink var(--anim-duration) linear infinite;
+        }
+
+        /* Слои светового шлейфа */
+        .trail-1, .trail-1 .eye { animation-delay: calc(var(--trail-step) * -1); }
+        .trail-1 .eye {
+            --base-opacity: 0.42;
+            filter: blur(var(--trail-blur));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.1px)) scale(0.95);
+        }
+
+        .trail-2, .trail-2 .eye { animation-delay: calc(var(--trail-step) * -2); }
+        .trail-2 .eye {
+            --base-opacity: 0.24;
+            filter: blur(calc(var(--trail-blur) * 1.6));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.2px)) scale(0.88);
+        }
+
+        .trail-3, .trail-3 .eye { animation-delay: calc(var(--trail-step) * -3); }
+        .trail-3 .eye {
+            --base-opacity: 0.12;
+            filter: blur(calc(var(--trail-blur) * 2.2));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.3px)) scale(0.8);
+        }
+
+        /* 0. ФИЗИКА ТЕНИ НА ПОЛУ */
+        @keyframes shadow-physics {
+            0%, 5% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+            /* При наклоне влево и приседании тень смещается влево, становится чуть плотнее и четче */
+            16%, 40% {
+                transform: translate3d(calc(var(--tilt-shift-x) * 1.15), var(--shadow-offset-y), 0) scale(0.94, 0.96);
+                filter: blur(calc(var(--shadow-blur) * 0.8));
+                opacity: calc(var(--shadow-opacity) * 1.15);
+            }
+            50%, 55% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+            /* Кивок 1 вниз: шар ближе к полу -> тень сжимается и темнеет */
+            62% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(0.86, 0.9);
+                filter: blur(calc(var(--shadow-blur) * 0.65));
+                opacity: calc(var(--shadow-opacity) * 1.3);
+            }
+            /* Подъем вверх: шар выше от пола -> тень шире, бледнее и сильнее размыта */
+            69% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1.06, 1.04);
+                filter: blur(calc(var(--shadow-blur) * 1.25));
+                opacity: calc(var(--shadow-opacity) * 0.85);
+            }
+            /* Кивок 2 вниз */
+            76% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(0.88, 0.92);
+                filter: blur(calc(var(--shadow-blur) * 0.7));
+                opacity: calc(var(--shadow-opacity) * 1.25);
+            }
+            84%, 100% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+        }
+
+        /* 1. ЖИВОЕ МОРГАНИЕ */
+        @keyframes eye-wink {
+            0%, 26.5% {
+                scale: 1 1;
+                opacity: var(--base-opacity);
+                animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.3);
+            }
+            28% {
+                scale: 1.06 var(--wink-close-y);
+                opacity: calc(var(--base-opacity) * var(--wink-dim));
+                animation-timing-function: cubic-bezier(0.15, 0.85, 0.35, 1);
+            }
+            31.5%, 100% {
+                scale: 1 1;
+                opacity: var(--base-opacity);
+            }
+        }
+
+        /* 2. АНИМАЦИЯ ТЕЛА */
+        @keyframes body-tilt-and-nod {
+            0%, 5% {
+                transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1, 1);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+            16%, 40% {
+                transform: translate3d(var(--tilt-shift-x), var(--tilt-shift-y), 0) rotate(var(--tilt-angle)) scale(1, 1);
+                box-shadow: inset 3px -2px 6px var(--rim-color);
+            }
+            50%, 55% {
+                transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1, 1);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+            62% {
+                transform: translate3d(0%, var(--nod-body-y), 0) rotate(0deg) scale(1.03, 0.96);
+                box-shadow: inset 0px -4px 7px var(--rim-color);
+            }
+            69% {
+                transform: translate3d(0%, -2%, 0) rotate(0deg) scale(0.99, 1.01);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+            76% {
+                transform: translate3d(0%, calc(var(--nod-body-y) * 0.85), 0) rotate(0deg) scale(1.02, 0.97);
+                box-shadow: inset 0px -3.5px 6px var(--rim-color);
+            }
+            84%, 100% {
+                transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1, 1);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+        }
+
+        /* 3. АНИМАЦИЯ 3D-ВЗГЛЯДА */
+        @keyframes eye-tilt-and-nod {
+            0%, 5% {
+                transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+            }
+            16%, 40% {
+                transform: rotateX(6deg) rotateY(-12deg) rotateZ(0deg);
+            }
+            50%, 55% {
+                transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+            }
+            62% {
+                transform: rotateX(var(--nod-eye-angle)) rotateY(0deg) rotateZ(0deg);
+            }
+            69% {
+                transform: rotateX(4deg) rotateY(0deg) rotateZ(0deg);
+            }
+            76% {
+                transform: rotateX(calc(var(--nod-eye-angle) * 0.85)) rotateY(0deg) rotateZ(0deg);
+            }
+            84%, 100% {
+                transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ball-wrapper, .sphere-pivot, .eye, .floor-shadow { animation: none; }
+            .trail-1, .trail-2, .trail-3 { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sticker-area">
+    <div class="ball-wrapper">
+        <div class="sphere-pivot trail-3"><div class="eye"></div></div>
+        <div class="sphere-pivot trail-2"><div class="eye"></div></div>
+        <div class="sphere-pivot trail-1"><div class="eye"></div></div>
+
+        <div class="sphere-pivot">
+            <div class="eye"></div>
+        </div>
+    </div>
+    <div class="floor-shadow"></div>
+</div>
+
+</body>
+</html>

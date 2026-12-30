@@ -36,6 +36,9 @@
     &[data-type="negative"] {
         --toast-color: #ad2936;
     }
+    &[data-type="warning"] {
+        --toast-color: #bb8f00;
+    }
 }
 
 .is-scrolling, .searchShow {

@@ -40,15 +40,17 @@ async function start() {
 		taskPin: null,
 		taskPlay: null,
 		timepicker: {},
-		scrollTimeout: null
+		scrollTimeout: null,
 	},
 	state: {
 		loaded: false,
 		searchShow: false,
+		searchValue: '',
 		filters: {
 			status: ui.defaultStatus,
 			folder: 'Any folder', // Main
-			isRemoved: true,
+			period: 'Week',
+			isRemoved: false,
 			isCompleted: false,
 		},
 		task: {
@@ -69,10 +71,32 @@ async function start() {
 		}
 	},
 	setters: {
+		searchValue(v) {
+			this.state.tasks = api.task.search(v, this.state.filters.isRemoved)
+			return v
+		},
+		'filters.isRemoved'(v) {
+			this.els.search.focus()
+			return v
+		},
 		'filters.status'(v) {
 			if (v === 'Removed') {
 				this.state.filters.isRemoved = true
+				this.state.tasks = api.task.getDeletedTasks()
+			} else {
+				this.state.filters.isRemoved = false
+				this.state.tasks = api.task.getTasks({
+					status: v,
+					folder: this.state.filters.folder
+				})
 			}
+			return v
+		},
+		'filters.folder'(v) {
+			this.state.tasks = api.task.getTasks({
+				status: this.state.filters.status,
+				folder: v
+			})
 			return v
 		},
 		'task.*'(v,_,setterKey) {
@@ -93,6 +117,14 @@ async function start() {
 			}
 			return icons[Object.keys(icons).find(key => item[key])]
 		},
+		openDateFilter() {
+			this.els.sheet.classList.add('date-filters')
+			eventBus.emit('popover:task')
+		},
+		setPeriod(v) {
+			this.state.filters.period = v
+			this.els.sheet.hidePopover()
+		},
 		dialogClear() {
 			this.els.dialogInput.value = ''
 			dialogField.close()
@@ -106,7 +138,7 @@ async function start() {
 		},
 		category(categoryId) {
 			return api.categories.getTitle(categoryId)
-		},
+		}
 	},
 	elements: {
 		main: {
@@ -116,6 +148,11 @@ async function start() {
 				this.params.scrollTimeout = setTimeout(() => {
 					el.classList.remove('is-scrolling')
 				}, 300)
+				if (el.scrollTop > 250) {
+					el.classList.add('is-hidden')
+				} else {
+					el.classList.remove('is-hidden')
+				}
 			}
 		},
 		categories: {
@@ -127,8 +164,22 @@ async function start() {
 			}
 		},
 		searchBtn: {
-			onclick({ el }) {
+			onclick() {
 				this.state.searchShow = !this.state.searchShow
+				if (!this.state.searchShow) {
+					this.state.searchValue = ''
+					this.state.tasks = api.task.getTasks()
+				} else {
+					this.els.search.focus()
+				}
+			}
+		},
+		sheet: {
+			onclick({ el, event }) {
+				if (!this.els.articles.contains(event.target)) {
+					event.stopPropagation()
+					el.hidePopover()
+				}
 			}
 		}
 	},
@@ -215,7 +266,7 @@ async function start() {
 	},
 	async created() {
 
-		this.state.tasks = api.task.getAll()
+		this.state.tasks = api.task.getTasks()
 		createTimepicker.bind(this)()
 		return true
 	},
@@ -243,7 +294,7 @@ async function start() {
 			id: folders.id,
 			items:[...folders.items, { icon: 'folder', text: 'My Folder' }], // если папок больше одной Any Folder
 			actions: folders.actions,
-			// onchange: (v) => this.state.filters.status = v
+			onchange: (v) => this.state.filters.folder = v
 		})
 		createCalendar(this.els.sheetCalendar)
 		createCategories(this.els.categoriesSection)
@@ -304,18 +355,26 @@ async function start() {
 			element.showModal()
 		})
 
-		eventBus.on('task:add', ({ data }) => {
-			// { icon: 'update', text: 'Hidden by filters', // 'Task created', type: 'positive' }
+		eventBus.on('task:create', ({ data }) => {
+			const { status, folder } = this.state.filters
+			if (!api.task.taskMatches(data, { status, folder }) ) return
 			this.state.tasks.unshift(data)
 			this.uses.toast.show({ icon: 'success', text: 'Task created', type: 'positive' }) // 'Hidden by filters'
 			this.els.main.classList.add('added')
 			this.els.main.onanimationend = () => this.els.screens.classList.remove('added')
 		})
+		eventBus.on('task:update', ({ data }) => {
+			const index = this.state.tasks.findIndex(task => task.id === data.id)
+			if (index !== -1) {
+				this.state.tasks[index].title = data.title
+				this.state.tasks[index].categoryId = data.categoryId
+				this.state.tasks[index].spotlighted = data.spotlighted
+				// date
+			}
+			this.uses.toast.show({ icon: 'success', text: 'Task updated', type: 'positive' })
+		})
 
-		// eventBus.on('toast:show', (options) => {
-		// 	// { icon: 'update', text: 'Hidden by filters', // 'Task created', type: 'positive' }
-		// 	this.uses.toast.show(options)
-		// })
+		eventBus.on('toast:show', (options) => this.uses.toast.show(options))
 
 		this.state.loaded = true
 

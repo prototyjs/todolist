@@ -23,21 +23,25 @@ class ScreenSlider {
 		})
 	}
 	goTo(targetIndex) {
-		if (this.isAnimating || targetIndex === this.currentIndex) return
-		if (targetIndex < 0 || targetIndex >= this.screens.length) return
-
-		this.isAnimating = true
-
 		const currentScreen = this.screens[this.currentIndex]
 		const targetScreen = this.screens[targetIndex]
 		const isMovingForward = targetIndex > this.currentIndex
 
 		const prepareClass = isMovingForward ? 'prepare-right' : 'prepare-left'
+
+		if (targetIndex === 0) {
+			this.container.style.height = targetScreen.offsetHeight + 'px'
+		}
+
+		if (this.isAnimating || targetIndex === this.currentIndex) return
+		if (targetIndex < 0 || targetIndex >= this.screens.length) return
+
+		this.isAnimating = true
+
 		targetScreen.classList.add(prepareClass)
 		targetScreen.hidden = false
-
 		if (this.autoHeight) {
-			this.container.parentNode.style.height = targetScreen.offsetHeight + 'px'
+			this.container.style.height = targetScreen.offsetHeight + 'px'
 		} else {
 			targetScreen.offsetHeight
 		}

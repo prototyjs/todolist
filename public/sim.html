@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Black Ball Sticker with Rim Light</title>
+    <style>
+        :root {
+            /* === 1. РАЗМЕРЫ И ПРОПОРЦИИ === */
+            --area-size: 200px;          /* Размер всей области стикера */
+            --ball-size: 40cqw;          /* Размер персонажа (20% от ширины области) */
+            --eye-size: 15%;             /* Размер глаза относительно шара */
+            --eye-base-y: 15deg;         /* Базовое смещение глаза вверх по сфере */
+
+            /* === 2. ТАЙМИНГ === */
+            --anim-duration: 5.6s;       /* Общая длительность одного цикла */
+
+            /* === 3. ВЗГЛЯД В УГЛЫ (ПОИСК) === */
+            --look-down-angle: -45deg;   /* Насколько низко опускает взгляд в углах */
+            --look-side-angle: 55deg;    /* Насколько сильно поворачивает взгляд вбок */
+            --body-shift-x: 20%;         /* Смещение самого шара вбок при поиске */
+            --body-shift-y: 15%;         /* Насколько низко опускается шар при поиске */
+
+            /* === 4. ПРОМЕЖУТОЧНЫЙ ПОДЪЕМ МЕЖДУ УГЛАМИ === */
+            --mid-look-angle: -30deg;    /* Высота взгляда при переходе */
+            --mid-body-y: 15%;           /* Высота шара при переходе */
+
+            /* === 5. МОТАНИЕ ГОЛОВОЙ ("НИЧЕГО НЕ НАШЕЛ") === */
+            --shake-eye-angle: 45deg;    /* Амплитуда поворота взгляда при мотании */
+            --shake-body-x: 15%;         /* Амплитуда смещения шара вбок при мотании */
+            --shake-body-tilt: 5deg;     /* Наклон корпуса при мотании */
+
+            /* === 6. НАСТРОЙКИ ШЛЕЙФА И КОНТРОВОГО БЛИКА === */
+            --trail-step: 0.032s;        /* Длина шлейфа (шаг отставания слоев) */
+            --trail-blur: 1px;           /* Мягкость размытия шлейфа */
+            --rim-color: rgba(255, 255, 255, 0.1); /* Яркость и цвет контрового блика на краю */
+
+            /* === 7. НАСТРОЙКИ ТЕНИ НА ПОЛУ === */
+            --shadow-opacity: 0.6;      /* Базовая плотность тени */
+            --shadow-blur: 3px;          /* Базовое размытие тени */
+            --shadow-offset-y: 40cqw;    /* Расстояние тени от центра вниз */
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #050505;
+        }
+
+        .sticker-area {
+            width: var(--area-size);
+            height: var(--area-size);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            container-type: inline-size;
+            background: linear-gradient(0deg,#121212 45%, rgba(0, 0, 0, 0) 100%);
+            border-radius: 32px;
+        }
+
+        /* Тень на поверхности под персонажем */
+        .floor-shadow {
+            position: absolute;
+            width: calc(var(--ball-size) * 0.85);
+            height: calc(var(--ball-size) * 0.18);
+            transform: translate3d(0%, var(--shadow-offset-y), 0);
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 75%);
+            filter: blur(var(--shadow-blur));
+            opacity: var(--shadow-opacity);
+            pointer-events: none;
+            will-change: transform, filter, opacity;
+            animation: shadow-search-physics var(--anim-duration) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        .ball-wrapper {
+            width: var(--ball-size);
+            height: var(--ball-size);
+            position: relative;
+            border-radius: 50%;
+            background: #070707;
+            overflow: hidden;
+            perspective: calc(var(--ball-size) * 1.75);
+            animation: body-and-rim var(--anim-duration) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        /* Общий 3D-каркас для основного глаза и слоев шлейфа */
+        .sphere-pivot {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            animation: look-around var(--anim-duration) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+        }
+
+        /* Базовый стиль глаза */
+        .eye {
+            position: absolute;
+            width: var(--eye-size);
+            height: var(--eye-size);
+            top: calc((100% - var(--eye-size)) / 2);
+            left: calc((100% - var(--eye-size)) / 2);
+            background: #ffffff;
+            border-radius: 50%;
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2));
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Слои светового шлейфа */
+        .trail-1 { animation-delay: calc(var(--trail-step) * -1); }
+        .trail-1 .eye {
+            opacity: 0.42;
+            filter: blur(var(--trail-blur));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.1px)) scale(0.95);
+        }
+
+        .trail-2 { animation-delay: calc(var(--trail-step) * -2); }
+        .trail-2 .eye {
+            opacity: 0.24;
+            filter: blur(calc(var(--trail-blur) * 1.6));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.2px)) scale(0.88);
+        }
+
+        .trail-3 { animation-delay: calc(var(--trail-step) * -3); }
+        .trail-3 .eye {
+            opacity: 0.12;
+            filter: blur(calc(var(--trail-blur) * 2.2));
+            transform: rotateX(var(--eye-base-y)) translateZ(calc(var(--ball-size) / 2 - 0.3px)) scale(0.8);
+        }
+
+        /* 0. ФИЗИКА ТЕНИ НА ПОЛУ ДЛЯ СЦЕНАРИЯ ПОИСКА */
+        @keyframes shadow-search-physics {
+            /* Покой */
+            0%, 7% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+            /* 1. Опустился в правый угол: тень смещена вправо, сжата и более четкая */
+            16%, 24% {
+                transform: translate3d(calc(var(--body-shift-x) * 1.15), var(--shadow-offset-y), 0) scale(0.86, 0.9);
+                filter: blur(calc(var(--shadow-blur) * 0.65));
+                opacity: calc(var(--shadow-opacity) * 1.3);
+            }
+            /* 2. Промежуточный подъем к центру */
+            32% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(0.92, 0.94);
+                filter: blur(calc(var(--shadow-blur) * 0.75));
+                opacity: calc(var(--shadow-opacity) * 1.2);
+            }
+            /* 3. Опустился в левый угол: тень смещена влево, сжата и четкая */
+            40%, 48% {
+                transform: translate3d(calc(var(--body-shift-x) * -1.15), var(--shadow-offset-y), 0) scale(0.86, 0.9);
+                filter: blur(calc(var(--shadow-blur) * 0.65));
+                opacity: calc(var(--shadow-opacity) * 1.3);
+            }
+            /* 4. Возврат к зрителю (высота восстановилась) */
+            57%, 66% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+            /* 5. Мотание головой: тень скользит влево-вправо за корпусом */
+            72% {
+                transform: translate3d(calc(var(--shake-body-x) * -1.15), var(--shadow-offset-y), 0) scale(0.96, 0.98);
+                filter: blur(calc(var(--shadow-blur) * 0.9));
+                opacity: calc(var(--shadow-opacity) * 1.1);
+            }
+            78% {
+                transform: translate3d(calc(var(--shake-body-x) * 1.15), var(--shadow-offset-y), 0) scale(0.96, 0.98);
+                filter: blur(calc(var(--shadow-blur) * 0.9));
+                opacity: calc(var(--shadow-opacity) * 1.1);
+            }
+            84% {
+                transform: translate3d(calc(var(--shake-body-x) * -0.75), var(--shadow-offset-y), 0) scale(0.98, 0.99);
+                filter: blur(calc(var(--shadow-blur) * 0.95));
+                opacity: calc(var(--shadow-opacity) * 1.05);
+            }
+            90% {
+                transform: translate3d(calc(var(--shake-body-x) * 0.75), var(--shadow-offset-y), 0) scale(0.98, 0.99);
+                filter: blur(calc(var(--shadow-blur) * 0.95));
+                opacity: calc(var(--shadow-opacity) * 1.05);
+            }
+            /* 6. Остановка в центре */
+            95%, 100% {
+                transform: translate3d(0%, var(--shadow-offset-y), 0) scale(1, 1);
+                filter: blur(var(--shadow-blur));
+                opacity: var(--shadow-opacity);
+            }
+        }
+
+        /* 1. АНИМАЦИЯ ВЕСА ТЕЛА + КОНТРОВОЙ БЛИК ПО КРАЮ */
+        @keyframes body-and-rim {
+            0%, 7% {
+                transform: translate(0%, 0%) scale(1, 1);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+            16%, 24% {
+                transform: translate(var(--body-shift-x), var(--body-shift-y)) scale(1.03, 0.97);
+                box-shadow: inset -4px -4px 7px var(--rim-color);
+            }
+            32% {
+                transform: translate(0%, var(--mid-body-y)) scale(0.99, 1.01);
+                box-shadow: inset 0px -3.5px 6px rgba(255, 255, 255, 0.22);
+            }
+            40%, 48% {
+                transform: translate(calc(var(--body-shift-x) * -1), var(--body-shift-y)) scale(1.03, 0.97);
+                box-shadow: inset 4px -4px 7px var(--rim-color);
+            }
+            57%, 66% {
+                transform: translate(0%, 0%) scale(0.99, 1.01);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+            72% {
+                transform: translate(calc(var(--shake-body-x) * -1), 3%) rotate(calc(var(--shake-body-tilt) * -1));
+                box-shadow: inset 5px 0px 7px var(--rim-color);
+            }
+            78% {
+                transform: translate(var(--shake-body-x), 3%) rotate(var(--shake-body-tilt));
+                box-shadow: inset -5px 0px 7px var(--rim-color);
+                Используйте код с осторожностью.
+            }
+            84% {
+                transform: translate(calc(var(--shake-body-x) * -0.65), 1%) rotate(calc(var(--shake-body-tilt) * -0.65));
+                box-shadow: inset 3.5px 0px 6px rgba(255, 255, 255, 0.25);
+            }
+            90% {
+                transform: translate(calc(var(--shake-body-x) * 0.65), 1%) rotate(calc(var(--shake-body-tilt) * 0.65));
+                box-shadow: inset -3.5px 0px 6px rgba(255, 255, 255, 0.25);
+            }
+            95%, 100% {
+                transform: translate(0%, 0%) rotate(0deg) scale(1, 1);
+                box-shadow: inset 0px 1.5px 4px rgba(255, 255, 255, 0.12);
+            }
+        }
+        /* 2. АНИМАЦИЯ ВЗГЛЯДА ПО 3D-СФЕРЕ */
+        @keyframes look-around {
+            0%, 7% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            16%, 24% { transform: rotateX(var(--look-down-angle)) rotateY(var(--look-side-angle)) rotateZ(-8deg); }
+            32% { transform: rotateX(var(--mid-look-angle)) rotateY(0deg) rotateZ(0deg); }
+            40%, 48% { transform: rotateX(var(--look-down-angle)) rotateY(calc(var(--look-side-angle) * -1)) rotateZ(8deg); }
+            57%, 66% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            72% { transform: rotateX(0deg) rotateY(calc(var(--shake-eye-angle) * -1)) rotateZ(-6deg); }
+            78% { transform: rotateX(0deg) rotateY(var(--shake-eye-angle)) rotateZ(6deg); }
+            84% { transform: rotateX(0deg) rotateY(calc(var(--shake-eye-angle) * -0.7)) rotateZ(-4deg); }
+            90% { transform: rotateX(0deg) rotateY(calc(var(--shake-eye-angle) * 0.7)) rotateZ(4deg); }
+            95%, 100% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ball-wrapper, .sphere-pivot, .floor-shadow { animation: none; }
+            .trail-1, .trail-2, .trail-3 { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sticker-area">
+    <div class="ball-wrapper">
+        <!-- Слои светового шлейфа -->
+        <div class="sphere-pivot trail-3"><div class="eye"></div></div>
+        <div class="sphere-pivot trail-2"><div class="eye"></div></div>
+        <div class="sphere-pivot trail-1"><div class="eye"></div></div>
+
+        <!-- Основной глаз -->
+        <div class="sphere-pivot">
+            <div class="eye"></div>
+        </div>
+    </div>
+    <div class="floor-shadow"></div>
+</div>
+
+</body>
+</html>

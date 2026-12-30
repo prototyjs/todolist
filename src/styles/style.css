@@ -366,7 +366,7 @@ nav.bottom-bar {
     background-color: var(--color-bg-glasses);
     backdrop-filter: var(--blure);
     width: 200px;
-    transition: width .3s ease-in-out;
+    transition: width .3s ease-in-out, bottom .25s ease-in-out .1s, opacity .3s ease-in-out;
 
     .bottom-wrapper {
         display: flex;
@@ -442,6 +442,12 @@ nav.bottom-bar {
     .search-filters:has(button:nth-child(2).active)::before {
         transform: translateX(calc(100%));
     }
+}
+
+.is-hidden nav.bottom-bar {
+    pointer-events: none;
+    opacity: 0;
+    bottom: -100px;
 }
 
 .searchShow nav.bottom-bar {

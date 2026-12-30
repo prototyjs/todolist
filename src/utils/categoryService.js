@@ -1,5 +1,6 @@
 import { generateId } from './generateId.js'
 import { storage } from './storage.js'
+import { sanitizeCategoryData } from './schema.js'
 
 export default class Service {
 	#ready = null
@@ -19,7 +20,7 @@ export default class Service {
 
 	async #load() {
 		try {
-			this.data = await this.load()
+			this.data = sanitizeCategoryData(await this.load())
 		} catch (error) {
 			console.error('Error loading categories:', error)
 			this.data = createDefaultData()
@@ -50,6 +51,7 @@ export default class Service {
 
 	save() {
 		this.rebuildCategories()
+		this.data = sanitizeCategoryData(this.data)
 		storage.set(this.storageKey, this.data).catch(error => console.error('Error saving:', error))
 	}
 

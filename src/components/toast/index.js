@@ -3,6 +3,7 @@ export default function(state) {
 	let action = null
 	const icons = {
 		negative: 'error',
+		warning: 'warn',
 		positive: 'success'
 	}
 

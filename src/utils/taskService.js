@@ -1,13 +1,16 @@
 import { generateId } from './generateId.js'
 import { storage } from './storage.js'
+import { sanitizeTask } from './schema.js'
 
 export default class Service {
 	#ready = null
 
 	constructor() {
 		this.storageKey = 'rayDoDB'
+		this.deletedKey = 'rayDoDeleted'
 		this.pinsKey = 'rayDoPin'
 		this.todos = []
+		this.deleted = []
 		this.pins = []
 		this.maxPins = 1
 		this.generateId = generateId
@@ -20,11 +23,13 @@ export default class Service {
 
 	async #load() {
 		try {
-			this.todos = await this.load(this.storageKey)
+			this.todos = (await this.load(this.storageKey)).map(sanitizeTask).filter(Boolean)
+			this.deleted = (await this.load(this.deletedKey)).map(sanitizeTask).filter(Boolean)
 			this.pins = await this.load(this.pinsKey)
 		} catch (error) {
 			console.error('Error loading:', error)
 			this.todos = []
+			this.deleted = []
 			this.pins = []
 		} finally {
 			this.loaded = true
@@ -52,11 +57,25 @@ export default class Service {
 		if (!todo) {
 			throw new Error(`Todo with id ${id} not found`)
 		}
-		return todo
+		return { ...todo }
+	}
+
+	getDeletedTask(id) {
+		this.#ensureLoaded()
+		const todo = this.deleted.find(t => t.id === id)
+		if (!todo) {
+			throw new Error(`Deleted todo with id ${id} not found`)
+		}
+		return { ...todo }
 	}
 
 	save() {
+		this.todos = this.todos.map(sanitizeTask).filter(Boolean)
 		this.#persist(this.storageKey, this.todos)
+	}
+
+	saveDeleted() {
+		this.#persist(this.deletedKey, this.deleted)
 	}
 
 	pin(id) {
@@ -79,7 +98,7 @@ export default class Service {
 		if (!title || title.trim() === '') {
 			throw new Error('Title is required')
 		}
-		const newTodo = {
+		const newTodo = sanitizeTask({
 			id: this.generateId(),
 			title: title.trim(),
 			description: description.trim(),
@@ -93,7 +112,7 @@ export default class Service {
 			notificationsAt: '10:30',
 			durationAt: '10:30',
 			repeatInterval: ''
-		}
+		})
 		this.todos.push(newTodo)
 		this.save()
 		return newTodo
@@ -120,9 +139,32 @@ export default class Service {
 		if (index === -1) {
 			throw new Error(`Todo with id ${id} not found`)
 		}
-		const deleted = this.todos.splice(index, 1)[0]
+		const removed = sanitizeTask({
+			...this.todos.splice(index, 1)[0],
+			removed: true,
+			removedAt: new Date().toISOString()
+		})
+		this.deleted.push(removed)
 		this.save()
-		return deleted
+		this.saveDeleted()
+		return removed
+	}
+
+	restore(id) {
+		this.#ensureLoaded()
+		const index = this.deleted.findIndex(item => item.id === id)
+		if (index === -1) {
+			throw new Error(`Deleted todo with id ${id} not found`)
+		}
+		const restored = sanitizeTask({
+			...this.deleted.splice(index, 1)[0],
+			removed: false
+		})
+		delete restored.removedAt
+		this.todos.push(restored)
+		this.save()
+		this.saveDeleted()
+		return restored
 	}
 
 	update(item) {
@@ -133,38 +175,67 @@ export default class Service {
 			throw new Error(`Todo with id ${id} not found`)
 		}
 
-		['title', 'description', 'category', 'period', 'completed', 'removed'].forEach((key) => {
+		['title', 'description', 'categoryId', 'spotlighted', 'completed', 'removed', 'date', 'notificationsAt', 'durationAt', 'repeatInterval'].forEach((key) => {
 			if (item[key] !== undefined) {
-				todo[key] = (typeof todo[key] === 'boolean') ? Boolean(item[key]) : item[key].trim()
+				if (typeof item[key] === 'boolean') {
+					todo[key] = item[key]
+				} else if (typeof item[key] === 'string') {
+					todo[key] = item[key].trim()
+				} else {
+					todo[key] = item[key]
+				}
 			}
 		})
 
 		todo.updatedAt = new Date().toISOString()
 		this.save()
-		return todo
+		return sanitizeTask(todo)
 	}
 
-	search(query) {
+	search(query, useDeleted = false) {
+		const source = useDeleted ? this.deleted : this.todos
+		const clone = todo => ({ ...todo })
 		if (!query || query.trim() === '') {
-			return this.getAll()
+			return useDeleted ? this.deleted.map(clone) : this.todos.map(clone)
 		}
 		const searchTerm = query.trim().toLowerCase()
-		return this.todos.filter(todo =>
-			todo.title.toLowerCase().includes(searchTerm) ||
-			todo.description.toLowerCase().includes(searchTerm)
-		)
+		return source
+			.filter(todo =>
+				todo.title.toLowerCase().includes(searchTerm) ||
+				todo.description.toLowerCase().includes(searchTerm)
+			)
+			.map(clone)
 	}
 
-	getAll() {
-		return [...this.todos]
+	taskMatches(task, { status = 'Any spaces', folder = null } = {}) {
+		if (status === 'Completed' && !task.completed) return false
+		if (status === 'Incomplete' && task.completed) return false
+		if (status === 'Spotlighted' && !task.spotlighted) return false
+		if (status === 'Repeats' && (!task.repeatInterval || task.repeatInterval === '' || task.repeatInterval === 'Never')) return false
+		if (folder && folder !== 'Any folder' && task.categoryId !== folder) return false
+		return true
+	}
+
+	getTasks({ status = 'Any spaces', folder = null } = {}) {
+		if (status === 'Removed') {
+			return this.getDeletedTasks()
+		}
+
+		return this.todos
+			.filter(todo => this.taskMatches(todo, { status, folder }))
+			.map(todo => ({ ...todo }))
+	}
+
+	getDeletedTasks() {
+		return this.deleted.map(todo => ({ ...todo }))
 	}
 
 	getByStatus(completed) {
-		return this.todos.filter(todo => todo.completed === Boolean(completed))
+		return this.todos.filter(todo => todo.completed === Boolean(completed)).map(todo => ({ ...todo }))
 	}
 
 	getByCategory(category) {
-		return this.todos.filter(todo => todo.category === category)
+		return this.todos.filter(todo => todo.category === category).map(todo => ({ ...todo }))
 	}
 
 	getByPeriod(period) {

@@ -40,6 +40,7 @@
                 </ul>
                 <ul class="group">
                     <li><sprite-icon name="heart"></sprite-icon>Share app</li>
+                    <li><sprite-icon name="tg"></sprite-icon>Telegram Chanel</li>
                 </ul>
             </div>
         </section>
@@ -49,9 +50,9 @@
                 <header>
                     <div class="header-wrapper">
                         <div class="top-bar">
-                            <button class="date outline" :onclick="els.sheet.showPopover()">
+                            <button class="date outline" :onclick="openDateFilter()">
                                 <sprite-icon name="calendar"></sprite-icon>
-                                <span>Last Week</span>
+                                <span :text="filters.period"></span>
                             </button>
                             <div class="statuses" el="statuses"></div>
                         </div>
@@ -92,7 +93,7 @@
                         </button>
                         <div class="search-bar">
                             <sprite-icon name="search"></sprite-icon>
-                            <input type="text" enterKeyHint="search" placeholder="Search...">
+                            <input type="text" enterKeyHint="search" placeholder="Search..." :bind.value.input.trim="searchValue" el="search">
                         </div>
                         <button class="search" el="searchBtn">
                             <sprite-icon :name="searchShow ? 'close': 'search'"></sprite-icon>
@@ -111,7 +112,12 @@
         <div class="articles" el="articles">
             <article name="main">
                 <div class="screen-top-bar">
-                    <button popovertarget="bottom-sheet" popovertargetaction="hide" class="outline">Done</button>
+                    <div class="periods">
+                        <button class="outline" :onclick="setPeriod('Week')">Week</button>
+                        <button class="outline" :onclick="setPeriod('Two Week')">Two Week</button>
+                        <button class="outline" :onclick="setPeriod('Month')">Month</button>
+                        <button class="outline" :onclick="setPeriod('Year')">Year</button>
+                    </div>
                     <button class="outline" :onclick="eventBus.emit('calendar:reset')">No Date</button>
                 </div>
                 <div class="content">
@@ -127,7 +133,7 @@
             </article>
             <article name="notifications">
                 <div class="screen-top-bar">
-                    <button :onclick="eventBus.emit('popover:task')" class="outline">Done</button>
+                    <button :onclick="eventBus.emit('popover:task')" class="outline">Back</button>
                     <button class="outline" :onclick="timepicker.set(els.notifications.els, task.notifications.default)">Default</button>
                 </div>
                 <div class="content">
@@ -140,7 +146,7 @@
             </article>
             <article name="duration">
                 <div class="screen-top-bar">
-                    <button :onclick="eventBus.emit('popover:task')" class="outline">Done</button>
+                    <button :onclick="eventBus.emit('popover:task')" class="outline">Back</button>
                 </div>
                 <div class="content">
                     <div :component="components.timepicker" :props="{ time: task.duration }" el="duration"></div>
@@ -151,11 +157,11 @@
             </article>
             <article name="repeats">
                 <div class="screen-top-bar">
-                    <button class="outline" :onclick="eventBus.emit('popover:task')">Done</button>
+                    <button class="outline" :onclick="eventBus.emit('popover:task')">Back</button>
                 </div>
                 <div class="content">
                     <ul :each.once="ui.task.repeats" class="group">
-                        <li :onclick="task.repeats = item" onclick="eventBus.emit('popover:task')" :class="{ active: item === task.repeats }"><div :text="item"></div></li>
+                        <li :onclick="task.repeats = item" :class="{ active: item === task.repeats }"><div :text="item"></div></li>
                     </ul>
                 </div>
             </article>

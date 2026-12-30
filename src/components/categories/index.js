@@ -199,19 +199,16 @@ export async function createCategories(element) {
 			}
 		},
 		created() {
-			eventBus.on('navigation:category', (fn) => {
+			eventBus.on('navigation:category', (taskChanging) => {
 				const data = api.categories.getAll()
 				for (const folder of data) {
 					folder.categories.push({ title: 'Add new category', role: 'addCategory', id: api.categories.generateId() })
 				}
 				data.push({ title: 'Add new folder', role: 'addFolder', id: api.categories.generateId() })
 				this.state.folders = data
-				if (!fn) return
+				if (!taskChanging) return
 				this.state.isSelecting = true
-				this.params.selectCategory = () => {
-					fn(this.state.current.id)
-					eventBus.emit('navigation:task:keep')
-				}
+				this.params.selectCategory = () => eventBus.emit('navigation:task:keep', this.state.current.id)
 			})
 			this.root.innerHTML = template
 		}
