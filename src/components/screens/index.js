@@ -29,7 +29,7 @@ class ScreenSlider {
 
 		const prepareClass = isMovingForward ? 'prepare-right' : 'prepare-left'
 
-		if (targetIndex === 0) {
+		if (this.autoHeight && targetIndex === 0) {
 			this.container.style.height = targetScreen.offsetHeight + 'px'
 		}
 

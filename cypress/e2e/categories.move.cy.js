@@ -2,28 +2,29 @@ describe('Тестирование раздела Категории 5. Пере
 
   beforeEach(() => {
     cy.visit('http://localhost:3000');
+    cy.get('.preview').should('not.be.visible');
     cy.get('button.settings').click();
-    cy.wait(300);
+    cy.wait(500);
     cy.get('section[name="settings"] [cy="categories"]').click();
-    cy.wait(300);
+    cy.wait(500);
 
     // Создаём папку ForMove через новый инлайн-ввод
-    cy.get('[cy="addFolder"]').click();
-    cy.get('[cy="addFolder"] input[type="text"]').type('ForMove').blur();
+    cy.contains('[cy="folder"]', 'Add new folder').click();
+    cy.get('[cy="rename-input"]:visible').type('ForMove').blur();
 
     // Создаём три категории внутри ForMove
     cy.contains('.folder-item', 'ForMove').within(() => {
       // Пустая кат
-      cy.get('[cy="addCategory"]').should('be.visible').click();
-      cy.get('[cy="addCategory"] input[type="text"]').type('FirstEmpty').blur();
+      cy.contains('.category-item', 'Add new category').click();
+      cy.get('[cy="rename-input"]:visible').type('FirstEmpty').blur();
 
       // Источник
-      cy.get('[cy="addCategory"]').should('be.visible').click();
-      cy.get('[cy="addCategory"] input[type="text"]').type('SourceCat').blur();
+      cy.contains('.category-item', 'Add new category').click();
+      cy.get('[cy="rename-input"]:visible').type('SourceCat').blur();
 
       // Цель
-      cy.get('[cy="addCategory"]').should('be.visible').click();
-      cy.get('[cy="addCategory"] input[type="text"]').type('TargetCat').blur();
+      cy.contains('.category-item', 'Add new category').click();
+      cy.get('[cy="rename-input"]:visible').type('TargetCat').blur();
     });
   });
   const startMoveMode = () => {

@@ -2,59 +2,60 @@ describe('Тестирование раздела Категории 4. Реда
 
   beforeEach(() => {
     cy.visit('http://localhost:3000');
+    cy.get('.preview').should('not.be.visible');
     cy.get('button.settings').click();
-    cy.wait(300);
+    cy.wait(500);
     cy.get('section[name="settings"] [cy="categories"]').click();
-    cy.wait(300);
-    
-    cy.get('[cy="addFolder"]').click();
-    cy.get('[cy="addFolder"] input[type="text"]').type('ForEditing').blur();
-    cy.get('.folder .title').contains('ForEditing').should('be.visible');
+    cy.wait(500);
+
+    cy.contains('[cy="folder"]', 'Add new folder').click();
+    cy.get('[cy="rename-input"]:visible').type('ForEditing').blur();
+    cy.contains('.folder .title', 'ForEditing').should('be.visible');
   });
 
   const openRenameMode = () => {
     cy.contains('.folder-item', 'ForEditing').within(() => {
-        cy.get('.folder').click();
-        cy.get('.folder [cy="menu-rename"]').should('be.visible').click();
-        cy.get('.folder [cy="rename-input"]').should('be.visible');
+      cy.get('.folder').click();
+      cy.get('.folder [cy="menu-rename"]').should('be.visible').click();
+      cy.get('.folder [cy="rename-input"]').should('be.visible');
     });
-     };
+  };
 
   it('4.1 Вход в режим Rename', () => {
     openRenameMode();
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().should('be.visible').and('have.value', 'ForEditing');
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').should('have.value', 'ForEditing');
   });
 
   it('4.2 Очистка поля крестиком', () => {
     openRenameMode();
-    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-cancel"]').first().click();
-    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]').first().should('be.visible').and('have.value', '');
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-cancel"]:visible').click();
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').should('have.value', '');
   });
 
   it('4.3 Ограничение длины', () => {
     openRenameMode();
-    //  21 символ
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().clear().type('Достопримечательность');
-    // обрезалось до 20
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().should('have.value', 'Достопримечательност');
+    // 21 символ
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').clear().type('ДлиннющееНазваниеПапк');
+    // обрезано до 20
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').should('have.value', 'ДлиннющееНазваниеПап');
   });
 
   it('4.4 Автосохранение (blur)', () => {
     openRenameMode();
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().clear().type('NewName');
-    cy.get('h4').contains('Categories').click();
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').clear().type('NewName');
+    cy.contains('h4', 'Categories').click();
     cy.contains('.folder-item', 'NewName').should('be.visible');
-    cy.contains('.folder-item', 'NewName').find('input[type="text"]').should('not.be.visible');
+    cy.contains('.folder-item', 'NewName').find('[cy="rename-input"]').should('not.be.visible');
   });
 
   it('4.5 Отмена при пустом поле', () => {
     openRenameMode();
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').first().clear();
-    cy.get('h4').contains('Categories').click();
-    
-    // Проверяем, что имя осталось прежним
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]:visible').clear();
+    cy.contains('h4', 'Categories').click();
+
+    // проверяем, что имя осталось прежним
     cy.contains('.folder-item', 'ForEditing').should('be.visible');
-    // Инпут не виден
-    cy.contains('.folder-item', 'ForEditing').find('input[type="text"]').should('not.be.visible');
+    // инпут не виден
+    cy.contains('.folder-item', 'ForEditing').find('[cy="rename-input"]').should('not.be.visible');
   });
 });

@@ -55,7 +55,7 @@
                     :onclick="handleMenu(event, 'category', category, folder)"
                     :class="{ outline: isCurrent(category.id), self: isMoving && target && (category.id == target?.id) }"
                     :hidden="category.role && folder?.categories.length > limit"
-                    :cy="category">
+                    cy="category">
 
                     <div class="content">
                         <sprite-icon :name="getUI(category, 'icon')"></sprite-icon>

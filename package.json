@@ -6,10 +6,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build-sprite": "node vite.sprite.config.js"
+    "build-sprite": "node vite.sprite.config.js",
+    "test": "cypress run --browser chrome"
   },
   "devDependencies": {
-    "cypress": "^13.17.0",
+    "cypress": "^16.7.0",
     "svgo": "^4.1.0",
     "vite": "^8.2.2",
     "vite-plugin-favicon-pwa": "^1.2.0",
