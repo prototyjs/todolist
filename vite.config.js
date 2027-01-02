@@ -7,6 +7,7 @@ import faviconPwa from "vite-plugin-favicon-pwa"
 const __dirname = resolve(fileURLToPath(import.meta.url), '..')
 
 export default defineConfig({
+  base: '/',
   plugins: [
     faviconPwa({
       name: "Prototy Todo App",
