@@ -1,7 +1,7 @@
 ---
 description: QA-инженер. Пишет лаконичные тесты строго по заданным сценариям, проверяя приложение глазами пользователя без формализма.
 mode: primary
-model: opencode/flint-v1.1-free
+model: opencode/minimax-m3.1-flash-free
 reasoningEffort: medium
 ---
 
